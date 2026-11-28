@@ -1,0 +1,23 @@
+{
+  "_comment": "What engine-src.tar.gz is built from, and what to compare against for updates. See tools/check_updates.py and README.md's Rebuild section.",
+  "web_port": {
+    "description": "The only source of browser/WASM support (horizon-os, main.js, worker.js, sw.js, build.sh). Sunrise itself (sunrise-org/sunrise) has no web/ folder; this is a third-party fork, not an official Sunrise artifact.",
+    "repo": "nobuildersnotools/horizon-web",
+    "branch": "web",
+    "pinned_commit": "01219c178ec148304d1fc78106400ad199330acc",
+    "pinned_date": "2026-11-04"
+  },
+  "sunrise": {
+    "description": "Gameplay source merged on top of web_port's engine layout (3-way merge against their shared ancestor; see tools/pack_engine.py's history for the resolved conflicts).",
+    "repo": "sunrise-org/sunrise",
+    "branch": "main",
+    "pinned_commit": "3c7d5e249ebfcbfbbafa5916c2637757dfb41728",
+    "pinned_date": "2026-11-02",
+    "pinned_relative_to_main_commits_behind": 48807,
+    "note": "Predates the Horizon\u2192Sunrise rebrand (~2026-11-15/16), the licence change to PolyForm Shield, and the native mod API's later changes. Crate names (horizon-*) and some comments still say Horizon; see README.md."
+  },
+  "merge_base": {
+    "description": "web_port and sunrise's common ancestor at the time they were merged, used for the 3-way diff.",
+    "commit": "31f83499b6c2cff7a8e7bf45f8173a7a95c2767c"
+  }
+}

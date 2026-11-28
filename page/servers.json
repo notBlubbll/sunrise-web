@@ -1,0 +1,5 @@
+{
+  "featuredServers": [
+    { "name": "Carrotcraft", "address": "wss://eagler.carrot-craft.org" }
+  ]
+}

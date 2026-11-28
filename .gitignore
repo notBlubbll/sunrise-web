@@ -1,0 +1,7 @@
+.build/
+dist/
+__pycache__/
+
+updater/bin/
+updater/obj/
+.mind-automation-state.json
