@@ -35,21 +35,85 @@ dotnet updater/bin/Debug/net11.0/sunrise-updater.dll serve [--open]           # 
 
 It does **not** promise a clean result, and says so: Sunrise's own "no compatibility shims" policy means real API and engine changes need a real read, not a mechanical patch. What it buys is a repeatable, resumable starting point — rerun it after resolving a conflict by hand in the reported worktree to keep going, instead of redoing the fetch/extract/rebrand steps from scratch each time.
 
-## Other browser-only onboarding defaults
+## Browser-only adaptations
 
 A brand-new profile (no `options.txt` yet) in this build also skips the one-time "Caution: Third-Party Online Play" screen and starts at GUI Scale 2 instead of Auto, both in `Settings::load`'s browser-only branch in `crates/horizon-client-render/src/settings.rs` (not the shared `Default for Settings` or the options table, which stay vanilla so native play and engine tests are unaffected). Both remain ordinary options: a returning player's own choice, or a native build, is unaffected.
+
+### Browser-safe exit handling
+
+The native game calls `std::process::exit()` in several places (crash handler, quit button, etc.). In the browser, `process::exit` can't terminate the page, so `horizon-os` provides a browser-safe implementation in `crates/horizon-os/src/lib.rs`:
+
+- For wasm32: `horizon_os::process::exit(code)` logs the exit, shows an alert for non-zero codes, and throws a JavaScript error to stop the event loop
+- For native: delegates to `std::process::exit`
+
+The JS function `horizon_exit` is defined inline in `crates/horizon-os/src/web.rs` and exported by wasm-bindgen. Callers should use `horizon_os::process::exit` instead of `std::process::exit` to get cross-platform behavior.
 
 An explicit `wss://` address selects the Eaglercraft protocol; a bare `host:port` selects the Horizon byte-stream protocol over WebSocket. The destination must support the corresponding WebSocket protocol. A TCP-only Java server needs a compatible gateway; HTTPS pages need secure WebSockets. A listed server's availability is independent of this build. To opt into direct join, use `/?args=--server%20wss://eagler.carrot-craft.org`.
 
 ## Rebuild
 
-Requires Python 3.12+, Rust via rustup, a host linker (Visual Studio C++ Build Tools **and Windows SDK** on Windows), and prepared **Java Edition 26.3** resources from your own installation. Use the directory containing `horizon-resources.json`, `assets/` and `worldgen/`. The local server reads individual resources directly from that folder. `dist/` alone therefore does not contain a portable copy of the game assets.
+Requires Python 3.12+, Rust via rustup, a host linker (Visual Studio C++ Build Tools **with Windows SDK** on Windows), and prepared **Java Edition 26.3** resources from your own installation. Use the directory containing `horizon-resources.json`, `assets/` and `worldgen/`. The local server reads individual resources directly from that folder. `dist/` alone therefore does not contain a portable copy of the game assets.
+
+### Windows prerequisites
+
+The Rust compiler needs Windows SDK libraries (kernel32.lib, etc.) to compile build scripts for the host. Install them with VS Build Tools:
+
+```powershell
+# Download and install VS Build Tools with Windows SDK (required for Rust host builds)
+$installer = "$env:TEMP\vs_buildtools.exe"
+Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vs_buildtools.exe" -OutFile $installer
+Start-Process -FilePath $installer -ArgumentList `
+    "--add Microsoft.VisualStudio.Workload.VCTools",
+    "--add Microsoft.VisualStudio.Component.Windows11SDK.22621",
+    "--passive", "--norestart", "--wait" -Wait
+
+# Verify kernel32.lib exists
+Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Lib" -Recurse -Filter "kernel32.lib" | Select-Object -First 1
+```
+
+### Build commands
 
 ```sh
 rustup toolchain install nightly-2026-10-14 --profile minimal --component rust-src --component rustfmt --target wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.129 --locked
 python build.py --resources "path/to/.local/horizon-client/26.3" --work-dir "path/to/local/build-cache"
 python serve.py --open
+```
+
+### Manual WASM rebuild (without build.py)
+
+For iterating on code changes without the full build script:
+
+```powershell
+cd path/to/engine-src  # or extract from engine-src.tar.gz
+
+# Set RUSTFLAGS for atomics/shared-memory
+$flags = @(
+    '--cfg getrandom_backend="wasm_js"',
+    '-C target-feature=+atomics,+bulk-memory,+mutable-globals',
+    '-C link-arg=--shared-memory',
+    '-C link-arg=--import-memory',
+    '-C link-arg=--max-memory=4294967296',
+    '-C link-arg=--export=__wasm_init_tls',
+    '-C link-arg=--export=__tls_size',
+    '-C link-arg=--export=__tls_align',
+    '-C link-arg=--export=__tls_base'
+)
+$env:CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS = $flags -join ' '
+
+# Build with nightly and rebuilt std
+cargo +nightly-2026-10-14 -Z build-std=std,panic_abort build `
+    --target wasm32-unknown-unknown --release `
+    -p horizon-client --bin horizon-client `
+    --no-default-features --features audio
+
+# Generate JS bindings
+wasm-bindgen target/wasm32-unknown-unknown/release/horizon-client.wasm `
+    --out-dir web/dist --target web --out-name horizon-client
+
+# Copy to dist/pkg
+Copy-Item web/dist/horizon-client*.{js,wasm} ../sunrise-web/dist/pkg/ -Force
+Copy-Item web/dist/snippets/horizon-os-*/inline*.js ../sunrise-web/dist/pkg/snippets/horizon-os-*/ -Force
 ```
 
 `engine-src.tar.gz` contains the merged Rust engine sources, locked dependencies and upstream notices. To change the engine, unpack it and pass `--source "path/to/unpacked/engine"` to `build.py`. The browser entry point and worker scripts are in `page/`. `python build.py --resources-only --resources "path/to/26.3"` refreshes the web page and resource pack using the existing `dist/pkg`.
