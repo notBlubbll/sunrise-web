@@ -292,9 +292,9 @@ async function main() {
     const t0 = performance.now();
     const installed = glue.horizon_install_tar(ROOT, tar);
     glue.horizon_install_manifest(ROOT, base, manifest);
-    // Install bundled resource packs
+    // Install bundled resource packs into the virtual FS root (/resourcepacks/)
     if (packs) {
-        const packFiles = glue.horizon_install_tar(ROOT, packs);
+        const packFiles = glue.horizon_install_tar("/", packs);
         console.log(`Horizon: ${packFiles} resource pack files installed`);
     }
     console.log(`Horizon: ${installed} files installed in ${Math.round(performance.now() - t0)} ms`);
@@ -318,9 +318,7 @@ async function main() {
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
     status.textContent = "";
     // The game's command-line arguments, from the address: ?args=--world%20T
-    // Always pass --game-dir so the game finds resourcepacks/ and options.txt
-    const userArgs = (new URLSearchParams(location.search).get("args") ?? "").split(" ").filter(Boolean);
-    const args = ["--game-dir", ROOT, ...userArgs];
+    const args = (new URLSearchParams(location.search).get("args") ?? "").split(" ").filter(Boolean);
     try {
         glue.horizon_start(args);
     } catch (e) {
