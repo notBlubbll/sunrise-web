@@ -59,8 +59,10 @@ async function versioned() {
     };
     const glue = files["pkg/horizon-client.js"];
     globalThis.sunriseWorkerScript = `${at("worker.js")}&glue=${encodeURIComponent(glue)}`;
+    // Resource packs are optional (may not be in build.json)
+    const packs = files["fs/resourcepacks.tar.gz"] ? at("fs/resourcepacks.tar.gz") : null;
     return { wasm: at("pkg/horizon-client_bg.wasm"), boot: at("fs/boot.tar.gz"),
-        glue: `./${at("pkg/horizon-client.js")}`, manifest: at("fs/manifest.txt") };
+        glue: `./${at("pkg/horizon-client.js")}`, manifest: at("fs/manifest.txt"), packs };
 }
 
 async function download(url, label) {
@@ -137,6 +139,11 @@ async function loadSaved(glue, dir, path) {
     let files = 0;
     for await (const [name, handle] of dir.entries()) {
         const at = `${path}/${name}`;
+        // Never load or keep disposable caches/tmp in OPFS (unpacked resource packs can be thousands of files)
+        if (at === "/.horizon-cache" || at === "/tmp") {
+            dir.removeEntry(name, { recursive: true }).catch(() => {});
+            continue;
+        }
         if (handle.kind === "directory") {
             glue.horizon_install_saved_dir(at);
             files += await loadSaved(glue, handle, at);
@@ -208,6 +215,8 @@ let saving = null;
 function saveChanges(glue, root) {
     saving ??= (async () => {
         for (const [path, kind, data] of glue.horizon_take_changes()) {
+            // Skip disposable caches and temp files so OPFS stays fast
+            if (path.startsWith("/.horizon-cache") || path.startsWith("/tmp")) continue;
             try {
                 await apply(root, path, kind, data);
             } catch (e) {
@@ -228,7 +237,7 @@ async function served() {
     if (!window.crossOriginIsolated) throw new Error("the page can't share memory with the game's threads");
     const files = await versioned();
     status.textContent = "Loading the game…";
-    const [glue, archive, manifest, featured] = await Promise.all([
+    const promises = [
         import(files.glue).then(async module => {
             await module.default({ module_or_path: files.wasm });
             return module;
@@ -237,8 +246,23 @@ async function served() {
             new Response(stream.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()),
         checkedFetch(files.manifest).then(response => response.text()),
         featuredServers(),
-    ]);
-    return { glue, tar: new Uint8Array(archive), manifest, featured, base: "fs/res/" };
+    ];
+    // Resource packs are optional
+    if (files.packs) {
+        promises.push(
+            download(files.packs, "Downloading packs").then(stream =>
+                new Response(stream.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())
+        );
+    }
+    const [glue, archive, manifest, featured, packArchive] = await Promise.all(promises);
+    return { 
+        glue, 
+        tar: new Uint8Array(archive), 
+        manifest, 
+        featured, 
+        base: "fs/res/",
+        packs: packArchive ? new Uint8Array(packArchive) : null
+    };
 }
 
 async function checkedFetch(path) {
@@ -270,11 +294,16 @@ async function featuredServers() {
 
 async function main() {
     if (!(await webgpu())) return;
-    const { glue, tar, manifest, base, featured } = await served();
+    const { glue, tar, manifest, base, featured, packs } = await served();
     status.textContent = "Installing resources…";
     const t0 = performance.now();
     const installed = glue.horizon_install_tar(ROOT, tar);
     glue.horizon_install_manifest(ROOT, base, manifest);
+    // Install bundled resource packs into the virtual FS root (/resourcepacks/)
+    if (packs) {
+        const packFiles = glue.horizon_install_tar("/", packs);
+        console.log(`Horizon: ${packFiles} resource pack files installed`);
+    }
     console.log(`Horizon: ${installed} files installed in ${Math.round(performance.now() - t0)} ms`);
 
     const root = await savedRoot();
