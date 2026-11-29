@@ -5,3 +5,5 @@ __pycache__/
 updater/bin/
 updater/obj/
 .mind-automation-state.json
+
+engine-src.tar.gz
