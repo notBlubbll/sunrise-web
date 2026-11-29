@@ -9,6 +9,7 @@ import tarfile
 import tempfile
 
 from tools.compile import compile_game
+from tools.patch_engine import apply_all as apply_engine_patches
 from tools.resources import bundle, digest
 
 
@@ -52,6 +53,8 @@ def publish_page(pkg):
         shutil.copyfile(PAGE / name, DIST / name)
     files = ["main.js", "worker.js", "pkg/horizon-client.js", "pkg/horizon-client_bg.wasm",
              "fs/boot.tar.gz", "fs/manifest.txt"]
+    if (DIST / "fs/resourcepacks.tar.gz").is_file():
+        files.append("fs/resourcepacks.tar.gz")
     hashes = {name: digest(DIST / name) for name in files}
     # Publish the manifest last, once all files it names exist.
     temp = DIST / "build.json.tmp"
@@ -80,6 +83,7 @@ def main():
             parser.error("--resources-only requires an existing build in dist/pkg")
     else:
         source = args.source.resolve() if args.source else unpack_engine(work)
+        apply_engine_patches(source)
         pkg = work / "pkg"
         compile_game(source, work / "target", pkg)
     set_resources(args.resources.resolve())

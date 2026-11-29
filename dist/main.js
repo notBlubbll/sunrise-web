@@ -139,6 +139,11 @@ async function loadSaved(glue, dir, path) {
     let files = 0;
     for await (const [name, handle] of dir.entries()) {
         const at = `${path}/${name}`;
+        // Never load or keep disposable caches/tmp in OPFS (unpacked resource packs can be thousands of files)
+        if (at === "/.horizon-cache" || at === "/tmp") {
+            dir.removeEntry(name, { recursive: true }).catch(() => {});
+            continue;
+        }
         if (handle.kind === "directory") {
             glue.horizon_install_saved_dir(at);
             files += await loadSaved(glue, handle, at);
@@ -210,6 +215,8 @@ let saving = null;
 function saveChanges(glue, root) {
     saving ??= (async () => {
         for (const [path, kind, data] of glue.horizon_take_changes()) {
+            // Skip disposable caches and temp files so OPFS stays fast
+            if (path.startsWith("/.horizon-cache") || path.startsWith("/tmp")) continue;
             try {
                 await apply(root, path, kind, data);
             } catch (e) {
