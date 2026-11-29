@@ -318,7 +318,9 @@ async function main() {
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
     status.textContent = "";
     // The game's command-line arguments, from the address: ?args=--world%20T
-    const args = (new URLSearchParams(location.search).get("args") ?? "").split(" ").filter(Boolean);
+    // Always pass --game-dir so the game finds resourcepacks/ and options.txt
+    const userArgs = (new URLSearchParams(location.search).get("args") ?? "").split(" ").filter(Boolean);
+    const args = ["--game-dir", ROOT, ...userArgs];
     try {
         glue.horizon_start(args);
     } catch (e) {
