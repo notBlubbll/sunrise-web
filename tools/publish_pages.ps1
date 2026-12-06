@@ -1,10 +1,14 @@
-# Publish dist/ as the pinned online demo on the gh-pages branch.
+# Publish dist/ plus the lazy-load resource pool as the pinned online demo
+# on the gh-pages branch (GitHub Pages, branch source).
 #
-# GitHub Pages serves the gh-pages branch; this replaces it with a single
-# commit holding exactly the current dist/ contents (no CI, no history bloat).
+# The game fetches fs/res/<path> files listed in dist/fs/manifest.txt on
+# demand; serve.py serves those locally from the prepared 26.3 folder, but
+# GitHub Pages knows nothing of it - so this stages them under fs/res/ too.
+# Without them the site loads but world join fails with
+# "Resource reload failed: could not fetch fs/res/...".
+#
 # Re-run after any build you want live:  pwsh tools/publish_pages.ps1 [-Message "msg"]
-#
-# Requires: git authenticated for github.com/notBlubbll/sunrise-web (same as normal pushes).
+# Requires: git authenticated for github.com/notBlubbll/sunrise-web.
 
 param(
     [string]$Message = "Publish demo build",
@@ -19,20 +23,67 @@ if (-not (Test-Path (Join-Path $dist "index.html"))) {
     throw "dist/index.html not found - run a build first (python build.py or deploy into dist/pkg)."
 }
 
+# --- Where the lazy-load resources live (written by build.py set_resources) ---
+$resState = Join-Path $root ".build/resources.json"
+if (-not (Test-Path $resState)) {
+    throw ".build/resources.json missing - run: python build.py --resources-only --resources PATH"
+}
+$resRoot = (Get-Content $resState -Raw | ConvertFrom-Json).Trim()
+if (-not (Test-Path (Join-Path $resRoot "horizon-resources.json"))) {
+    throw "Prepared resources not at $resRoot - re-run build.py with the current --resources path."
+}
+
+# --- Manifest-driven file list (same safety filter as serve.py) ---
+$manifestPath = Join-Path $dist "fs/manifest.txt"
+if (-not (Test-Path $manifestPath)) {
+    throw "dist/fs/manifest.txt missing - cannot stage fs/res."
+}
+$names = foreach ($line in Get-Content $manifestPath) {
+    $name = ($line -split "`t")[0]
+    if ($name -and
+        -not [System.IO.Path]::IsPathRooted($name) -and
+        ($name -notsplit "\") -and
+        -not ($name -match '^\.\./' ) -and
+        -not ($name -split '/' | Where-Object { $_ -eq '..' })) {
+        $name
+    }
+}
+
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("gh-pages-" + [guid]::NewGuid().ToString("N"))
 try {
     git init -b gh-pages $tmp | Out-Null
-    git -C $tmp config core.autocrlf false   # serve dist/ byte-for-byte
+    git -C $tmp config core.autocrlf false   # serve byte-for-byte
+
+    Write-Host "Staging dist/ ..."
     Copy-Item (Join-Path $dist "*") $tmp -Recurse
-    git -C $tmp add -A
-    if ((git -C $tmp diff --cached --name-only | Measure-Object).Count -eq 0) {
-        throw "Nothing staged - is dist/ empty?"
+
+    Write-Host "Staging fs/res/ from $resRoot ..."
+    $resDest = Join-Path $tmp "fs/res"
+    New-Item -ItemType Directory -Path $resDest -Force | Out-Null
+    $copied = 0; $missing = 0; $bytes = [long]0
+    foreach ($name in $names) {
+        $src = Join-Path $resRoot ($name -replace '/', '\')
+        $dst = Join-Path $resDest ($name -replace '/', '\')
+        if (Test-Path -LiteralPath $src) {
+            $dstDir = Split-Path -Parent $dst
+            if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }
+            Copy-Item -LiteralPath $src -Destination $dst -Force
+            $bytes += (Get-Item -LiteralPath $src).Length
+            $copied++
+        } else {
+            $missing++
+        }
     }
+    Write-Host ("  {0} files, {1:N1} MB staged ({2} manifest entries missing)" -f $copied, ($bytes / 1MB), $missing)
+    if ($copied -eq 0) { throw "No fs/res files staged - refusing to publish a broken demo." }
+
+    git -C $tmp add -A
     git -C $tmp commit -m $Message | Out-Null
     git -C $tmp remote add origin $Repo
-    Write-Host "Pushing gh-pages ($( [math]::Round((Get-ChildItem $dist -Recurse | Measure-Object Length -Sum).Sum / 1MB, 1) ) MB of dist/)..."
+    $total = [math]::Round(((Get-ChildItem $tmp -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
+    Write-Host "Pushing gh-pages (~$total MB total)..."
     git -C $tmp push --force origin gh-pages
-    Write-Host "Live at https://notblubbll.github.io/sunrise-web/ (may take a minute on first publish)"
+    Write-Host "Live at https://notblubbll.github.io/sunrise-web/ (first visit may take a minute)"
 } finally {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }

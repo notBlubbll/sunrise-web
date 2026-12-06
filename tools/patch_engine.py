@@ -226,6 +226,136 @@ def patch_mods_page(root: Path) -> str:
     return "applied"
 
 
+def patch_multiplayer_nopark(root: Path) -> str:
+    """Never park the main thread on a std Mutex in multiplayer.rs.
+
+    Browsers forbid Atomics.wait outside workers: a contended Mutex lock on the
+    render/main thread raises "Atomics.wait cannot be called in this context"
+    and kills the page (hit on the Multiplayer screen and in Lod::observe).
+    Writers spin instead of parking on wasm32; render-path readers use
+    try_lock and degrade one frame instead of blocking.
+    """
+    path = root / "crates/horizon-client/src/multiplayer.rs"
+    text = path.read_text(encoding="utf-8")
+    if "fn lock_no_park" in text:
+        return "already applied"
+
+    replacements = [
+        # Helper next to the shared-state types.
+        (
+            "type Pings = Arc<Mutex<HashMap<String, Ping>>>;\n"
+            "/// Server icons by address as 64x64 RGBA (FaviconTexture), from servers.dat\n"
+            "/// and then from each ping's favicon.\n"
+            "type Icons = Arc<Mutex<HashMap<String, Arc<Vec<u8>>>>>;",
+            "type Pings = Arc<Mutex<HashMap<String, Ping>>>;\n"
+            "/// Server icons by address as 64x64 RGBA (FaviconTexture), from servers.dat\n"
+            "/// and then from each ping's favicon.\n"
+            "type Icons = Arc<Mutex<HashMap<String, Arc<Vec<u8>>>>>;\n\n"
+            "/// Lock without parking. Browsers forbid Atomics.wait outside worker threads,\n"
+            "/// so a contended std Mutex would kill the page; every lock here is held only\n"
+            "/// briefly (map insert, servers.dat IO). Spin on wasm32, block natively.\n"
+            "#[cfg(target_arch = \"wasm32\")]\n"
+            "fn lock_no_park<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {\n"
+            "    loop {\n"
+            "        if let Ok(guard) = m.try_lock() {\n"
+            "            return guard;\n"
+            "        }\n"
+            "        std::hint::spin_loop();\n"
+            "    }\n"
+            "}\n"
+            "#[cfg(not(target_arch = \"wasm32\"))]\n"
+            "fn lock_no_park<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {\n"
+            "    m.lock().unwrap()\n"
+            "}",
+            1,
+        ),
+        # ping_all inserts on the caller thread.
+        (
+            "        pings.lock().unwrap().insert(address.clone(), Ping::Pinging);",
+            "        lock_no_park(pings).insert(address.clone(), Ping::Pinging);",
+            1,
+        ),
+        (
+            "            icons.lock().unwrap().insert(address.clone(), pixels);",
+            "            lock_no_park(icons).insert(address.clone(), pixels);",
+            1,
+        ),
+        # Icon result inside the ping worker closure.
+        (
+            "                                Some(p) => icons.lock().unwrap().insert(address.clone(), p.clone()),\n"
+            "                                None => icons.lock().unwrap().remove(&address),",
+            "                                Some(p) => lock_no_park(&icons).insert(address.clone(), p.clone()),\n"
+            "                                None => lock_no_park(&icons).remove(&address),",
+            1,
+        ),
+        # Ping result inside the worker closure.
+        (
+            "                pings.lock().unwrap().insert(address, result);",
+            "                lock_no_park(&pings).insert(address, result);",
+            1,
+        ),
+        # servers.dat serialization mutex (x4).
+        (
+            "    let _guard = SAVING.lock();",
+            "    let _guard = lock_no_park(&SAVING);",
+            4,
+        ),
+        # draw_tooltip reader.
+        (
+            "        let pings = pings.lock().unwrap();\n"
+            "        let lines = match ping_tooltip(servers, &pings, size, scroll.amount, cursor) {\n"
+            "            Some(text) => vec![text],\n"
+            "            None => player_list_tooltip(servers, &pings, size, scroll.amount, cursor, |t| {\n"
+            "                atlas.font.width_text(t)\n"
+            "            })\n"
+            "            .unwrap_or_default(),\n"
+            "        };",
+            "        // Never park the render thread on the ping mutex: degrade to no pings\n"
+            "        // for this frame when a ping task holds it.\n"
+            "        let empty: HashMap<String, Ping> = HashMap::new();\n"
+            "        let guarded = pings.try_lock().ok();\n"
+            "        let pings: &HashMap<String, Ping> = guarded.as_deref().unwrap_or(&empty);\n"
+            "        let lines = match ping_tooltip(servers, pings, size, scroll.amount, cursor) {\n"
+            "            Some(text) => vec![text],\n"
+            "            None => player_list_tooltip(servers, pings, size, scroll.amount, cursor, |t| {\n"
+            "                atlas.font.width_text(t)\n"
+            "            })\n"
+            "            .unwrap_or_default(),\n"
+            "        };",
+            1,
+        ),
+        # Screen::draw readers.
+        (
+            "                let pings = pings.lock().unwrap();\n"
+            "                let icons = icons.lock().unwrap();",
+            "                // Same rule as draw_tooltip: never park the main thread on a\n"
+            "                // contended mutex - one frame without fresh pings/icons is\n"
+            "                // invisible, an Atomics.wait on the page thread is fatal.\n"
+            "                let empty_pings: HashMap<String, Ping> = HashMap::new();\n"
+            "                let empty_icons: HashMap<String, Arc<Vec<u8>>> = HashMap::new();\n"
+            "                let pings_guard = pings.try_lock().ok();\n"
+            "                let icons_guard = icons.try_lock().ok();\n"
+            "                let pings: &HashMap<String, Ping> =\n"
+            "                    pings_guard.as_deref().unwrap_or(&empty_pings);\n"
+            "                let icons: &HashMap<String, Arc<Vec<u8>>> =\n"
+            "                    icons_guard.as_deref().unwrap_or(&empty_icons);",
+            1,
+        ),
+    ]
+
+    missing = []
+    for old, new, count in replacements:
+        found = text.count(old)
+        if found != count:
+            missing.append(f"{old.splitlines()[0].strip()[:60]!r} found {found}, want {count}")
+            continue
+        text = text.replace(old, new)
+    if missing:
+        return "SKIPPED (upstream anchors changed): " + "; ".join(missing)
+    path.write_text(text, encoding="utf-8")
+    return "applied"
+
+
 def patch_web_exit(root: Path) -> str:
     """Ensure horizon_os::web::exit handles browser exits cleanly without panicking."""
     path = root / "crates/horizon-os/src/web.rs"
@@ -265,6 +395,7 @@ def apply_all(root: Path) -> None:
         ("narrator-wasm32", patch_narrator),
         ("browser-settings", patch_settings),
         ("mods-page-qol", patch_mods_page),
+        ("multiplayer-no-park", patch_multiplayer_nopark),
         ("web-exit", patch_web_exit),
     ]
     for name, fn in patches:
