@@ -8,11 +8,15 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body > canvas { display: block; width: 100vw !important; height: 100vh !important; outline: none; }
   #status {
-    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    color: #ddd; font: 16px/1.5 system-ui, sans-serif; text-align: center; padding: 16px;
-    pointer-events: none; white-space: pre-line;
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    max-width: min(92vw, 640px);
+    background: rgba(0, 0, 0, 0.62); color: #ddd;
+    font: 14px/1.45 system-ui, sans-serif; text-align: center; padding: 8px 14px;
+    border-radius: 8px; pointer-events: none; white-space: pre-line;
+    opacity: 1; transition: opacity 0.5s;
   }
-  #status:empty { display: none; }
+  /* Faded out, but still laid out, so a late progress line can bring it back. */
+  #status:empty { opacity: 0; }
 </style>
 </head>
 <body>

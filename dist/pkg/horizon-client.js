@@ -1,15 +1,15 @@
 /* @ts-self-types="./horizon-client.d.ts" */
-import { horizon_http_get } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline0.js?v=f285539eec1223a0';
-import { horizon_alert, horizon_console, horizon_pick_file, horizon_pointer_lock, horizon_set_quit_shortcuts } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js?v=282f5784c992fe14';
-import { horizon_spawn_worker } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline2.js?v=4b19116ca5ec9457';
-import { horizon_fetch_sync } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline3.js?v=8ccf4f5034f93f44';
-import * as import1 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline2.js?v=4b19116ca5ec9457"
-import * as import2 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js?v=282f5784c992fe14"
-import * as import3 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js?v=282f5784c992fe14"
-import * as import4 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline0.js?v=f285539eec1223a0"
-import * as import5 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline0.js?v=f285539eec1223a0"
-import * as import6 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js?v=282f5784c992fe14"
-import * as import7 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js?v=282f5784c992fe14"
+import { horizon_http_get } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline0.js';
+import { horizon_alert, horizon_console, horizon_pick_file, horizon_pointer_lock, horizon_set_quit_shortcuts } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js';
+import { horizon_spawn_worker } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline2.js';
+import { horizon_fetch_sync } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline3.js';
+import * as import1 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline2.js"
+import * as import2 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js"
+import * as import3 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js"
+import * as import4 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline0.js"
+import * as import5 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline0.js"
+import * as import6 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js"
+import * as import7 from "./snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js"
 
 
 /**

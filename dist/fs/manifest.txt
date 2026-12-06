@@ -1,145 +1,145 @@
-assets/minecraft/lang/af_za.json	584261
-assets/minecraft/lang/ar_sa.json	698195
-assets/minecraft/lang/ast_es.json	603304
-assets/minecraft/lang/az_az.json	609247
-assets/minecraft/lang/ba_ru.json	704050
-assets/minecraft/lang/bar.json	597928
-assets/minecraft/lang/be_by.json	776091
-assets/minecraft/lang/be_latn.json	622254
-assets/minecraft/lang/bg_bg.json	769308
-assets/minecraft/lang/br_fr.json	605272
-assets/minecraft/lang/brb.json	598297
-assets/minecraft/lang/bs_ba.json	588774
-assets/minecraft/lang/ca_es.json	606026
-assets/minecraft/lang/cs_cz.json	614278
-assets/minecraft/lang/cv_cu.json	735488
-assets/minecraft/lang/cy_gb.json	586087
-assets/minecraft/lang/da_dk.json	585129
-assets/minecraft/lang/de_at.json	595356
-assets/minecraft/lang/de_ch.json	600745
-assets/minecraft/lang/de_de.json	612901
-assets/minecraft/lang/el_gr.json	829548
-assets/minecraft/lang/en_au.json	571206
-assets/minecraft/lang/en_ca.json	571274
-assets/minecraft/lang/en_gb.json	571355
-assets/minecraft/lang/en_nz.json	570924
-assets/minecraft/lang/en_pt.json	590489
-assets/minecraft/lang/en_ud.json	709064
-assets/minecraft/lang/enp.json	568834
-assets/minecraft/lang/enws.json	586647
-assets/minecraft/lang/eo_uy.json	590337
-assets/minecraft/lang/es_ar.json	608744
-assets/minecraft/lang/es_cl.json	607001
-assets/minecraft/lang/es_ec.json	608596
-assets/minecraft/lang/es_es.json	612161
-assets/minecraft/lang/es_mx.json	607387
-assets/minecraft/lang/es_uy.json	608797
-assets/minecraft/lang/es_ve.json	610581
-assets/minecraft/lang/esan.json	619764
-assets/minecraft/lang/et_ee.json	592043
-assets/minecraft/lang/eu_es.json	611034
-assets/minecraft/lang/fa_ir.json	726093
-assets/minecraft/lang/fi_fi.json	604469
-assets/minecraft/lang/fil_ph.json	620730
-assets/minecraft/lang/fo_fo.json	593616
-assets/minecraft/lang/fr_ca.json	631016
-assets/minecraft/lang/fr_ch.json	629435
-assets/minecraft/lang/fr_fr.json	626990
-assets/minecraft/lang/fra_de.json	586975
-assets/minecraft/lang/fur_it.json	612797
-assets/minecraft/lang/fy_nl.json	588122
-assets/minecraft/lang/ga_ie.json	618288
-assets/minecraft/lang/gd_gb.json	619349
-assets/minecraft/lang/gl_es.json	605730
-assets/minecraft/lang/go_fr.json	613788
-assets/minecraft/lang/got_de.json	1148347
-assets/minecraft/lang/hal_ua.json	753905
-assets/minecraft/lang/haw_us.json	622623
-assets/minecraft/lang/he_il.json	658189
-assets/minecraft/lang/hi_in.json	833417
-assets/minecraft/lang/hn_no.json	576825
-assets/minecraft/lang/hr_hr.json	597903
-assets/minecraft/lang/hu_hu.json	615878
-assets/minecraft/lang/hy_am.json	776107
-assets/minecraft/lang/id_id.json	592020
-assets/minecraft/lang/ig_ng.json	596746
-assets/minecraft/lang/io_en.json	581531
-assets/minecraft/lang/is_is.json	594803
-assets/minecraft/lang/isv.json	593955
-assets/minecraft/lang/it_it.json	610339
-assets/minecraft/lang/ja_jp.json	687085
-assets/minecraft/lang/jbo_en.json	592992
-assets/minecraft/lang/ka_ge.json	969338
-assets/minecraft/lang/kk_kz.json	695879
-assets/minecraft/lang/kn_in.json	813962
-assets/minecraft/lang/ko_kr.json	643405
-assets/minecraft/lang/ksh.json	604824
-assets/minecraft/lang/kw_gb.json	575852
-assets/minecraft/lang/ky_kg.json	709746
-assets/minecraft/lang/la_la.json	595029
-assets/minecraft/lang/lb_lu.json	601678
-assets/minecraft/lang/li_li.json	586384
-assets/minecraft/lang/lmo.json	607106
-assets/minecraft/lang/lo_la.json	785944
-assets/minecraft/lang/lol_us.json	568281
-assets/minecraft/lang/lt_lt.json	616214
-assets/minecraft/lang/lv_lv.json	609379
-assets/minecraft/lang/lzh.json	503859
-assets/minecraft/lang/mk_mk.json	702650
-assets/minecraft/lang/mn_mn.json	735471
-assets/minecraft/lang/ms_my.json	601647
-assets/minecraft/lang/mt_mt.json	599222
-assets/minecraft/lang/nah.json	648041
-assets/minecraft/lang/nds_de.json	586195
-assets/minecraft/lang/nl_be.json	594435
-assets/minecraft/lang/nl_nl.json	595421
-assets/minecraft/lang/nn_no.json	578045
-assets/minecraft/lang/no_no.json	581304
-assets/minecraft/lang/oc_fr.json	613566
-assets/minecraft/lang/ovd.json	595758
-assets/minecraft/lang/pl_pl.json	617046
-assets/minecraft/lang/pls.json	635116
-assets/minecraft/lang/pt_br.json	601740
-assets/minecraft/lang/pt_pt.json	602802
-assets/minecraft/lang/qcb_es.json	607659
-assets/minecraft/lang/qid.json	604896
-assets/minecraft/lang/qya_aa.json	572490
-assets/minecraft/lang/ro_ro.json	618528
-assets/minecraft/lang/rpr.json	788053
-assets/minecraft/lang/ru_ru.json	773006
-assets/minecraft/lang/ry_ua.json	748595
-assets/minecraft/lang/sah_sah.json	742579
-assets/minecraft/lang/se_no.json	607890
-assets/minecraft/lang/sk_sk.json	607215
-assets/minecraft/lang/sl_si.json	592743
-assets/minecraft/lang/so_so.json	592966
-assets/minecraft/lang/sq_al.json	629537
-assets/minecraft/lang/sr_cs.json	588490
-assets/minecraft/lang/sr_sp.json	726319
-assets/minecraft/lang/sv_se.json	594074
-assets/minecraft/lang/sxu.json	617685
-assets/minecraft/lang/szl.json	613337
-assets/minecraft/lang/ta_in.json	854201
-assets/minecraft/lang/th_th.json	894207
-assets/minecraft/lang/tl_ph.json	625521
-assets/minecraft/lang/tlh_aa.json	581530
-assets/minecraft/lang/tok.json	600191
-assets/minecraft/lang/tr_tr.json	610922
-assets/minecraft/lang/tt_ru.json	718768
-assets/minecraft/lang/tzo_mx.json	604943
-assets/minecraft/lang/uk_ua.json	772611
-assets/minecraft/lang/uz_uz.json	602330
-assets/minecraft/lang/val_es.json	615856
-assets/minecraft/lang/vec_it.json	598225
-assets/minecraft/lang/vi_vn.json	668188
-assets/minecraft/lang/vp_vl.json	563959
-assets/minecraft/lang/vro.json	600078
-assets/minecraft/lang/yi_de.json	714346
-assets/minecraft/lang/yo_ng.json	586869
-assets/minecraft/lang/zh_cn.json	561763
-assets/minecraft/lang/zh_hk.json	562546
-assets/minecraft/lang/zh_tw.json	565350
-assets/minecraft/lang/zlm_arab.json	715081
+assets/minecraft/lang/af_za.json	584261	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ar_sa.json	698195	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ast_es.json	603304	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/az_az.json	609247	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ba_ru.json	704050	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/bar.json	597928	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/be_by.json	776091	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/be_latn.json	622254	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/bg_bg.json	769308	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/br_fr.json	605272	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/brb.json	598297	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/bs_ba.json	588774	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ca_es.json	606026	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/cs_cz.json	614278	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/cv_cu.json	735488	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/cy_gb.json	586087	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/da_dk.json	585129	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/de_at.json	595356	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/de_ch.json	600745	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/de_de.json	612901	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/el_gr.json	829548	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/en_au.json	571206	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/en_ca.json	571274	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/en_gb.json	571355	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/en_nz.json	570924	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/en_pt.json	590489	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/en_ud.json	709064	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/enp.json	568834	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/enws.json	586647	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/eo_uy.json	590337	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/es_ar.json	608744	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/es_cl.json	607001	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/es_ec.json	608596	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/es_es.json	612161	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/es_mx.json	607387	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/es_uy.json	608797	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/es_ve.json	610581	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/esan.json	619764	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/et_ee.json	592043	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/eu_es.json	611034	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fa_ir.json	726093	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fi_fi.json	604469	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fil_ph.json	620730	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fo_fo.json	593616	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fr_ca.json	631016	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fr_ch.json	629435	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fr_fr.json	626990	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fra_de.json	586975	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fur_it.json	612797	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/fy_nl.json	588122	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ga_ie.json	618288	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/gd_gb.json	619349	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/gl_es.json	605730	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/go_fr.json	613788	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/got_de.json	1148347	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/hal_ua.json	753905	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/haw_us.json	622623	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/he_il.json	658189	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/hi_in.json	833417	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/hn_no.json	576825	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/hr_hr.json	597903	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/hu_hu.json	615878	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/hy_am.json	776107	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/id_id.json	592020	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ig_ng.json	596746	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/io_en.json	581531	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/is_is.json	594803	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/isv.json	593955	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/it_it.json	610339	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ja_jp.json	687085	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/jbo_en.json	592992	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ka_ge.json	969338	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/kk_kz.json	695879	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/kn_in.json	813962	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ko_kr.json	643405	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ksh.json	604824	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/kw_gb.json	575852	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ky_kg.json	709746	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/la_la.json	595029	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/lb_lu.json	601678	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/li_li.json	586384	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/lmo.json	607106	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/lo_la.json	785944	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/lol_us.json	568281	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/lt_lt.json	616214	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/lv_lv.json	609379	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/lzh.json	503859	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/mk_mk.json	702650	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/mn_mn.json	735471	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ms_my.json	601647	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/mt_mt.json	599222	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/nah.json	648041	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/nds_de.json	586195	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/nl_be.json	594435	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/nl_nl.json	595421	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/nn_no.json	578045	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/no_no.json	581304	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/oc_fr.json	613566	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ovd.json	595758	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/pl_pl.json	617046	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/pls.json	635116	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/pt_br.json	601740	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/pt_pt.json	602802	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/qcb_es.json	607659	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/qid.json	604896	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/qya_aa.json	572490	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ro_ro.json	618528	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/rpr.json	788053	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ru_ru.json	773006	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ry_ua.json	748595	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/sah_sah.json	742579	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/se_no.json	607890	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/sk_sk.json	607215	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/sl_si.json	592743	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/so_so.json	592966	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/sq_al.json	629537	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/sr_cs.json	588490	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/sr_sp.json	726319	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/sv_se.json	594074	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/sxu.json	617685	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/szl.json	613337	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/ta_in.json	854201	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/th_th.json	894207	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/tl_ph.json	625521	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/tlh_aa.json	581530	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/tok.json	600191	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/tr_tr.json	610922	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/tt_ru.json	718768	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/tzo_mx.json	604943	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/uk_ua.json	772611	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/uz_uz.json	602330	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/val_es.json	615856	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/vec_it.json	598225	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/vi_vn.json	668188	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/vp_vl.json	563959	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/vro.json	600078	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/yi_de.json	714346	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/yo_ng.json	586869	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/zh_cn.json	561763	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/zh_hk.json	562546	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/zh_tw.json	565350	../lang.tar.gz?v=f0f83f16f1f0f13b
+assets/minecraft/lang/zlm_arab.json	715081	../lang.tar.gz?v=f0f83f16f1f0f13b
 assets/minecraft/sounds/ambient/cave/cave1.ogg	36376
 assets/minecraft/sounds/ambient/cave/cave10.ogg	22731
 assets/minecraft/sounds/ambient/cave/cave11.ogg	38034

@@ -1,14 +1,15 @@
 {
-  "main.js": "7311ca8e2fc5a730",
-  "worker.js": "c7d3d8435976e967",
-  "pkg/horizon-client.js": "d384b80bef80f115",
-  "pkg/horizon-client_bg.wasm": "4b73b8f78aa1dcdf",
-  "fs/boot.tar.gz": "fee1731f70373656",
-  "fs/manifest.txt": "90e2cd4feaaa1d76",
-  "fs/resourcepacks.tar.gz": "667b6baaaa954aad",
-  "fs/sounds.tar.part0": "947b591946c23ba9",
-  "fs/sounds.tar.part1": "67da833c8b918ba4",
-  "fs/sounds.tar.part2": "9524e96d7f73ecb5",
-  "fs/sounds.tar.part3": "6599402959cf07bf",
-  "fs/sounds.tar.part4": "7fa3d2f379678864"
+    "main.js":  "80a528ed759d7189",
+    "worker.js":  "c7d3d8435976e967",
+    "pkg/horizon-client.js":  "9b28c3a2-6d50-4c",
+    "pkg/horizon-client_bg.wasm":  "41907d2e-e393-49",
+    "fs/boot.tar.gz":  "fee1731f70373656",
+    "fs/manifest.txt":  "45616fe9ccfa504f",
+    "fs/resourcepacks.tar.gz":  "667b6baaaa954aad",
+    "fs/lang.tar.gz":  "f0f83f16f1f0f13b",
+    "fs/sounds.tar.part0":  "947b591946c23ba9",
+    "fs/sounds.tar.part1":  "67da833c8b918ba4",
+    "fs/sounds.tar.part2":  "9524e96d7f73ecb5",
+    "fs/sounds.tar.part3":  "6599402959cf07bf",
+    "fs/sounds.tar.part4":  "7fa3d2f379678864"
 }

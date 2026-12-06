@@ -430,13 +430,71 @@ export function horizon_exit(code) {
     return "applied"
 
 
+def patch_eagler_no_park(root: Path) -> str:
+    """Never park the page thread on the Eaglercraft socket's shared state.
+
+    The game's update loop locks the socket's Shared while the connection's
+    other side holds it; on wasm32 a contended std Mutex parks with
+    Atomics.wait, which browsers forbid on the page thread ("Atomics.wait
+    cannot be called in this context" — hit joining an Eaglercraft server).
+    horizon_os::sync::lock spins there instead, and still blocks natively.
+    """
+    path = root / "crates/horizon-protocol/src/eagler.rs"
+    text = path.read_text(encoding="utf-8")
+    if "horizon_os::sync::lock(&self.shared)" in text:
+        return "already applied"
+    old = "        self.shared.lock().unwrap_or_else(|e| e.into_inner())"
+    new = ("        // The game's update loop locks this while the connection's other\n"
+           "        // side holds it: on the page's thread a contended lock parks with\n"
+           "        // Atomics.wait, which browsers forbid there. Spin instead.\n"
+           "        horizon_os::sync::lock(&self.shared).unwrap_or_else(|e| e.into_inner())")
+    if old not in text:
+        return "SKIPPED (upstream anchor changed)"
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    return "applied"
+
+
+def patch_profile_preview_retry(root: Path) -> str:
+    """The Edit Profile preview re-reads its skin while a read came up empty.
+
+    The preview caches its first read per (skin, slim): on the web the first
+    draw can happen while the game is still loading (the sounds pack installs
+    in the background), the read fails, and the empty result is cached for
+    good - a dark panel until the skin choice changes. Retry while empty.
+    """
+    path = root / "crates/horizon-client/src/title/profile_screen.rs"
+    text = path.read_text(encoding="utf-8")
+    if "Retry while empty" in text:
+        return "already applied"
+    old = """    if preview.as_ref().is_none_or(|(k, _)| *k != key) {
+        let pixels = profile::skin_pixels(&dir(), &title.resources, &state.profile);
+        *preview = Some((key, pixels));
+    }"""
+    new = """    // Retry while empty: the first read can come before the resources are
+    // in (the sounds pack installs in the background), and caching that
+    // would leave the preview dark until the skin choice changes.
+    if preview
+        .as_ref()
+        .is_none_or(|(k, pixels)| *k != key || pixels.is_none())
+    {
+        let pixels = profile::skin_pixels(&dir(), &title.resources, &state.profile);
+        *preview = Some((key, pixels));
+    }"""
+    if old not in text:
+        return "SKIPPED (upstream anchor changed)"
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    return "applied"
+
+
 def apply_all(root: Path) -> None:
     patches = [
         ("narrator-wasm32", patch_narrator),
         ("browser-settings", patch_settings),
         ("mods-page-qol", patch_mods_page),
         ("multiplayer-no-park", patch_multiplayer_nopark),
+        ("eagler-no-park", patch_eagler_no_park),
         ("wasm-surface-follow", patch_wasm_surface_follow),
+        ("profile-preview-retry", patch_profile_preview_retry),
         ("web-exit", patch_web_exit),
     ]
     for name, fn in patches:

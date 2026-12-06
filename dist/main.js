@@ -61,12 +61,15 @@ async function versioned() {
     globalThis.sunriseWorkerScript = `${at("worker.js")}&glue=${encodeURIComponent(glue)}`;
     // Resource packs are optional (may not be in build.json)
     const packs = files["fs/resourcepacks.tar.gz"] ? at("fs/resourcepacks.tar.gz") : null;
+    // The locales pack, when this build has one: the game reads every locale
+    // at startup, and one tar replaces ~140 per-file requests.
+    const lang = files["fs/lang.tar.gz"] ? at("fs/lang.tar.gz") : null;
     // The sounds pack's parts, when this build has one.
     const soundsParts = Object.keys(files).filter((k) => k.startsWith("fs/sounds.tar.part"))
         .sort().map(at);
     return { wasm: at("pkg/horizon-client_bg.wasm"), boot: at("fs/boot.tar.gz"),
         glue: `./${at("pkg/horizon-client.js")}`, manifest: at("fs/manifest.txt"), packs,
-        soundsParts };
+        lang, soundsParts };
 }
 
 async function download(url, label) {
@@ -271,7 +274,9 @@ async function keepPack(root, parts, tars) {
 }
 
 // The sounds pack: its parts download together, one line tracks their shared
-// progress, and what arrived is kept for later visits.
+// progress, and what arrived is kept for later visits. Progress shows until
+// the game has booted (then its own loader takes over) or the pack is in.
+let booted = false;
 async function downloadPack(root, parts) {
     let received = 0, total = 0;
     const buffers = await Promise.all(parts.map(async (url) => {
@@ -281,18 +286,32 @@ async function downloadPack(root, parts) {
         const stream = response.body.pipeThrough(new TransformStream({
             transform(chunk, controller) {
                 received += chunk.length;
-                if (total) status.textContent = `Sounds ${Math.round((received / total) * 100)}%`;
+                if (total && !booted) status.textContent = `Sounds ${Math.round((received / total) * 100)}%`;
                 controller.enqueue(chunk);
             },
         }));
         return new Response(stream).arrayBuffer();
     }));
+    if (booted) status.textContent = "";
     const tars = buffers.map((buffer) => new Uint8Array(buffer));
     if (root) {
         keepPack(root, parts, tars).catch((e) =>
             console.warn(`Horizon: could not keep the sounds pack: ${e}`));
     }
     return tars;
+}
+
+// A kept single-file pack's bytes, when it matches this build's version.
+async function keptBlob(root, name, version) {
+    const marker = await storedFile(root, `/packs/${name}.json`);
+    if (!marker || new TextDecoder().decode(marker) !== version) return null;
+    return await storedFile(root, `/packs/${name}.tar.gz`);
+}
+
+// Keeps a single-file pack and its version for later visits.
+async function keepBlob(root, name, version, bytes) {
+    await apply(root, `/packs/${name}.tar.gz`, "file", bytes);
+    await apply(root, `/packs/${name}.json`, "file", new TextEncoder().encode(version));
 }
 
 // Saves what the game changed since the last time, one batch at a time.
@@ -327,6 +346,26 @@ async function served() {
     // files are in.
     const root = await savedRoot();
     const sounds = files.soundsParts.length ? await keptPack(root, files.soundsParts) : null;
+    // The locales pack: kept in the browser's storage when it matches this
+    // build, else one download now — either way the game installs it whole
+    // instead of fetching every locale per file.
+    let lang = null;
+    if (files.lang) {
+        let gz = await keptBlob(root, "lang", files.lang);
+        if (!gz) {
+            gz = await download(files.lang, "Downloading locales").then((stream) =>
+                new Response(stream).arrayBuffer()).then((buffer) => {
+                const bytes = new Uint8Array(buffer);
+                if (root) {
+                    keepBlob(root, "lang", files.lang, bytes).catch((e) =>
+                        console.warn(`Horizon: could not keep the locales pack: ${e}`));
+                }
+                return bytes;
+            });
+        }
+        lang = new Uint8Array(await new Response(new Response(gz).body
+            .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    }
     const promises = [
         import(files.glue).then(async module => {
             await module.default({ module_or_path: files.wasm });
@@ -385,7 +424,7 @@ async function featuredServers() {
 
 async function main() {
     if (!(await webgpu())) return;
-    const { glue, tar, manifest, base, featured, packs, root, soundsParts, sounds } = await served();
+    const { glue, tar, manifest, base, featured, packs, root, soundsParts, sounds, lang } = await served();
     status.textContent = "Installing resources…";
     const t0 = performance.now();
     const installed = glue.horizon_install_tar(ROOT, tar);
@@ -394,6 +433,12 @@ async function main() {
     if (packs) {
         const packFiles = glue.horizon_install_tar("/", packs);
         console.log(`Horizon: ${packFiles} resource pack files installed`);
+    }
+    // The locales pack: one tar installs every locale, so the game's reads
+    // never fetch them per file.
+    if (lang) {
+        const langFiles = glue.horizon_install_tar(ROOT, lang);
+        console.log(`Horizon: ${langFiles} locale files installed from the pack`);
     }
     console.log(`Horizon: ${installed} files installed in ${Math.round(performance.now() - t0)} ms`);
 
@@ -409,7 +454,6 @@ async function main() {
             let soundFiles = 0;
             for (const bytes of tars) soundFiles += glue.horizon_install_tar(ROOT, bytes);
             console.log(`Horizon: ${soundFiles} sound files installed from the pack in ${Math.round(performance.now() - t2)} ms`);
-            status.textContent = "";
         }).catch((e) => console.warn(`Horizon: no sounds pack, sounds are fetched per file: ${e}`));
     }
 
@@ -428,8 +472,9 @@ async function main() {
     glue.horizon_install_saved_file("/tmp/sunrise-featured.json", config, Date.now());
     status.textContent = "Loading resources…";
     // Let the status paint before the game blocks the page while it loads.
+    // It stays as a pill under the game's own loader (no overlap) and fades
+    // once the game presents its first frame.
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-    status.textContent = "";
     // The game's command-line arguments, from the address: ?args=--world%20T
     const args = (new URLSearchParams(location.search).get("args") ?? "").split(" ").filter(Boolean);
     try {
@@ -438,6 +483,22 @@ async function main() {
         // winit leaves Rust's stack by throwing once its event loop is set up.
         if (!String(e).includes("Using exceptions for control flow")) throw e;
     }
+    // The game draws its own loader from here; retire the pill when its first
+    // frame is presented (a later progress line brings it back).
+    await new Promise((resolve) => {
+        const tick = () => {
+            if (document.querySelector("canvas")) {
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    booted = true;
+                    resolve();
+                }));
+            } else {
+                requestAnimationFrame(tick);
+            }
+        };
+        tick();
+    });
+    status.textContent = "";
 }
 
 main().catch((e) => {
