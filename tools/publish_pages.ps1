@@ -42,8 +42,7 @@ $names = foreach ($line in Get-Content $manifestPath) {
     $name = ($line -split "`t")[0]
     if ($name -and
         -not [System.IO.Path]::IsPathRooted($name) -and
-        ($name -notsplit "\") -and
-        -not ($name -match '^\.\./' ) -and
+        $name -notmatch '[\\:]' -and
         -not ($name -split '/' | Where-Object { $_ -eq '..' })) {
         $name
     }
