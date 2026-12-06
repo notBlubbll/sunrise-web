@@ -364,7 +364,7 @@ def patch_wasm_surface_follow(root: Path) -> str:
     """
     path = root / "crates/horizon-client/src/game.rs"
     text = path.read_text(encoding="utf-8")
-    if "hidden tab's canvas 1x1 at boot" in text:
+    if "Only follow a drawable size" in text:
         return "already applied"
     old = """    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.idle(event_loop);
@@ -373,15 +373,23 @@ def patch_wasm_surface_follow(root: Path) -> str:
         // The browser gives a hidden tab's canvas 1x1 at boot and its real size
         // on show, with no Resized event: without this the swapchain stays 1x1
         // and the game draws into a single stretched pixel (a black canvas).
+        // Only follow a drawable size, and only when it changed: a window that
+        // reports a tiny size (a hidden tab) must not suspend or reconfigure
+        // the swapchain every iteration, which stalls the renderer.
         #[cfg(target_arch = "wasm32")]
         if let (Some(window), Some(renderer)) = (&self.window, &mut self.renderer) {
             let size = window.inner_size();
-            if renderer.config.width != size.width || renderer.config.height != size.height {
+            if size.width >= 2
+                && size.height >= 2
+                && (renderer.config.width != size.width || renderer.config.height != size.height)
+            {
                 renderer.resize(size.width, size.height);
             }
         }
         self.idle(event_loop);
     }"""
+    if "Only follow a drawable size" in text:
+        return "already applied"
     if old not in text:
         return "SKIPPED (upstream anchor changed)"
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
