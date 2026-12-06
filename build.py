@@ -55,6 +55,8 @@ def publish_page(pkg):
              "fs/boot.tar.gz", "fs/manifest.txt"]
     if (DIST / "fs/resourcepacks.tar.gz").is_file():
         files.append("fs/resourcepacks.tar.gz")
+    # The sounds pack's parts, when this build has them.
+    files += sorted(p.relative_to(DIST).as_posix() for p in (DIST / "fs").glob("sounds.tar.part*"))
     hashes = {name: digest(DIST / name) for name in files}
     # Publish the manifest last, once all files it names exist.
     temp = DIST / "build.json.tmp"

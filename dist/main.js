@@ -61,8 +61,12 @@ async function versioned() {
     globalThis.sunriseWorkerScript = `${at("worker.js")}&glue=${encodeURIComponent(glue)}`;
     // Resource packs are optional (may not be in build.json)
     const packs = files["fs/resourcepacks.tar.gz"] ? at("fs/resourcepacks.tar.gz") : null;
+    // The sounds pack's parts, when this build has one.
+    const soundsParts = Object.keys(files).filter((k) => k.startsWith("fs/sounds.tar.part"))
+        .sort().map(at);
     return { wasm: at("pkg/horizon-client_bg.wasm"), boot: at("fs/boot.tar.gz"),
-        glue: `./${at("pkg/horizon-client.js")}`, manifest: at("fs/manifest.txt"), packs };
+        glue: `./${at("pkg/horizon-client.js")}`, manifest: at("fs/manifest.txt"), packs,
+        soundsParts };
 }
 
 async function download(url, label) {
@@ -83,17 +87,24 @@ async function download(url, label) {
 // The player's files (options, saves) live under this folder of the
 // origin's private file system, laid out as in the virtual filesystem. Where
 // that is refused, in IndexedDB instead, one record per path.
-async function savedRoot() {
-    try {
-        return await (await navigator.storage.getDirectory()).getDirectoryHandle("sunrise", { create: true });
-    } catch (e) {
+let rootPromise = null;
+function savedRoot() {
+    rootPromise ??= (async () => {
+        // Ask to keep the pack and the saves for later visits (browsers may
+        // evict them under storage pressure otherwise).
+        navigator.storage?.persist?.().catch(() => {});
         try {
-            return await idbOpen();
-        } catch (e2) {
-            console.warn(`Horizon: no browser storage, nothing will be saved: ${e}; ${e2}`);
-            return null;
+            return await (await navigator.storage.getDirectory()).getDirectoryHandle("sunrise", { create: true });
+        } catch (e) {
+            try {
+                return await idbOpen();
+            } catch (e2) {
+                console.warn(`Horizon: no browser storage, nothing will be saved: ${e}; ${e2}`);
+                return null;
+            }
         }
-    }
+    })();
+    return rootPromise;
 }
 
 function idbRequest(request) {
@@ -144,6 +155,8 @@ async function loadSaved(glue, dir, path) {
             dir.removeEntry(name, { recursive: true }).catch(() => {});
             continue;
         }
+        // The sounds pack is kept here but is not a saved file.
+        if (at === "/packs") continue;
         if (handle.kind === "directory") {
             glue.horizon_install_saved_dir(at);
             files += await loadSaved(glue, handle, at);
@@ -210,13 +223,85 @@ async function apply(root, path, kind, data) {
     }
 }
 
+// A path's bytes from the browser's storage, or null.
+async function storedFile(root, path) {
+    if (!root) return null;
+    if (root instanceof IDBDatabase) {
+        const files = root.transaction("files").objectStore("files");
+        const record = await idbRequest(files.get(path));
+        return record ? record.data : null;
+    }
+    const parts = path.split("/").filter(Boolean);
+    const dir = await folder(root, parts.slice(0, -1), false);
+    if (!dir) return null;
+    try {
+        const file = await dir.getFileHandle(parts.at(-1));
+        return new Uint8Array(await (await file.getFile()).arrayBuffer());
+    } catch (e) {
+        return null;
+    }
+}
+
+// The sounds pack kept in the browser's storage, when it matches this
+// build's parts (each part is a complete tar the game installs on its own).
+async function keptPack(root, parts) {
+    const marker = await storedFile(root, "/packs/sounds.json");
+    if (!marker || new TextDecoder().decode(marker) !== JSON.stringify(parts)) return null;
+    const tars = [];
+    for (let i = 0; ; i++) {
+        const tar = await storedFile(root, `/packs/sounds.tar.part${i}`);
+        if (!tar) break;
+        tars.push(tar);
+    }
+    return tars.length ? tars : null;
+}
+
+// Keeps the pack's tars and their version, and drops parts an older build
+// left behind. A half-kept pack has no version, so the next visit gets it
+// again rather than using it half-written.
+async function keepPack(root, parts, tars) {
+    for (let i = 0; i < tars.length; i++) {
+        await apply(root, `/packs/sounds.tar.part${i}`, "file", tars[i]);
+    }
+    await apply(root, "/packs/sounds.json", "file",
+        new TextEncoder().encode(JSON.stringify(parts)));
+    for (let i = tars.length; await storedFile(root, `/packs/sounds.tar.part${i}`); i++) {
+        await apply(root, `/packs/sounds.tar.part${i}`, "gone");
+    }
+}
+
+// The sounds pack: its parts download together, one line tracks their shared
+// progress, and what arrived is kept for later visits.
+async function downloadPack(root, parts) {
+    let received = 0, total = 0;
+    const buffers = await Promise.all(parts.map(async (url) => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
+        total += Number(response.headers.get("Content-Length")) || 0;
+        const stream = response.body.pipeThrough(new TransformStream({
+            transform(chunk, controller) {
+                received += chunk.length;
+                if (total) status.textContent = `Sounds ${Math.round((received / total) * 100)}%`;
+                controller.enqueue(chunk);
+            },
+        }));
+        return new Response(stream).arrayBuffer();
+    }));
+    const tars = buffers.map((buffer) => new Uint8Array(buffer));
+    if (root) {
+        keepPack(root, parts, tars).catch((e) =>
+            console.warn(`Horizon: could not keep the sounds pack: ${e}`));
+    }
+    return tars;
+}
+
 // Saves what the game changed since the last time, one batch at a time.
 let saving = null;
 function saveChanges(glue, root) {
     saving ??= (async () => {
         for (const [path, kind, data] of glue.horizon_take_changes()) {
-            // Skip disposable caches and temp files so OPFS stays fast
-            if (path.startsWith("/.horizon-cache") || path.startsWith("/tmp")) continue;
+            // Skip disposable caches, temp files and the kept sounds pack so OPFS stays fast
+            if (path.startsWith("/.horizon-cache") || path.startsWith("/tmp") || path.startsWith("/packs")) continue;
             try {
                 await apply(root, path, kind, data);
             } catch (e) {
@@ -237,6 +322,11 @@ async function served() {
     if (!window.crossOriginIsolated) throw new Error("the page can't share memory with the game's threads");
     const files = await versioned();
     status.textContent = "Loading the game…";
+    // The sounds pack kept in the browser's storage, when it matches this
+    // build; otherwise it downloads in the background once the game's own
+    // files are in.
+    const root = await savedRoot();
+    const sounds = files.soundsParts.length ? await keptPack(root, files.soundsParts) : null;
     const promises = [
         import(files.glue).then(async module => {
             await module.default({ module_or_path: files.wasm });
@@ -261,7 +351,8 @@ async function served() {
         manifest, 
         featured, 
         base: "fs/res/",
-        packs: packArchive ? new Uint8Array(packArchive) : null
+        packs: packArchive ? new Uint8Array(packArchive) : null,
+        root, soundsParts: files.soundsParts, sounds
     };
 }
 
@@ -294,7 +385,7 @@ async function featuredServers() {
 
 async function main() {
     if (!(await webgpu())) return;
-    const { glue, tar, manifest, base, featured, packs } = await served();
+    const { glue, tar, manifest, base, featured, packs, root, soundsParts, sounds } = await served();
     status.textContent = "Installing resources…";
     const t0 = performance.now();
     const installed = glue.horizon_install_tar(ROOT, tar);
@@ -306,7 +397,22 @@ async function main() {
     }
     console.log(`Horizon: ${installed} files installed in ${Math.round(performance.now() - t0)} ms`);
 
-    const root = await savedRoot();
+    // The sounds pack: the game starts without it, and it installs as soon
+    // as its parts are in — kept ones at once, downloaded ones when they
+    // land (and are then kept in the browser's storage for later visits).
+    // Until then the game's reads fall back to fetching each file it needs.
+    const packTars = sounds ? Promise.resolve(sounds)
+        : (soundsParts.length ? downloadPack(root, soundsParts) : null);
+    if (packTars) {
+        packTars.then((tars) => {
+            const t2 = performance.now();
+            let soundFiles = 0;
+            for (const bytes of tars) soundFiles += glue.horizon_install_tar(ROOT, bytes);
+            console.log(`Horizon: ${soundFiles} sound files installed from the pack in ${Math.round(performance.now() - t2)} ms`);
+            status.textContent = "";
+        }).catch((e) => console.warn(`Horizon: no sounds pack, sounds are fetched per file: ${e}`));
+    }
+
     if (root) {
         const t1 = performance.now();
         const saved = await loadSaved(glue, root, "");
