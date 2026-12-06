@@ -356,6 +356,38 @@ def patch_multiplayer_nopark(root: Path) -> str:
     return "applied"
 
 
+def patch_wasm_surface_follow(root: Path) -> str:
+    """Follow the canvas size in the browser: a hidden tab boots with a 1x1
+    surface and no Resized event, which draws the game into one stretched
+    pixel (a black canvas). Reconfigure on the event loop's per-iteration
+    hook when the window size no longer matches the swapchain.
+    """
+    path = root / "crates/horizon-client/src/game.rs"
+    text = path.read_text(encoding="utf-8")
+    if "hidden tab's canvas 1x1 at boot" in text:
+        return "already applied"
+    old = """    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        self.idle(event_loop);
+    }"""
+    new = """    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        // The browser gives a hidden tab's canvas 1x1 at boot and its real size
+        // on show, with no Resized event: without this the swapchain stays 1x1
+        // and the game draws into a single stretched pixel (a black canvas).
+        #[cfg(target_arch = "wasm32")]
+        if let (Some(window), Some(renderer)) = (&self.window, &mut self.renderer) {
+            let size = window.inner_size();
+            if renderer.config.width != size.width || renderer.config.height != size.height {
+                renderer.resize(size.width, size.height);
+            }
+        }
+        self.idle(event_loop);
+    }"""
+    if old not in text:
+        return "SKIPPED (upstream anchor changed)"
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    return "applied"
+
+
 def patch_web_exit(root: Path) -> str:
     """Ensure horizon_os::web::exit handles browser exits cleanly without panicking."""
     path = root / "crates/horizon-os/src/web.rs"
@@ -396,6 +428,7 @@ def apply_all(root: Path) -> None:
         ("browser-settings", patch_settings),
         ("mods-page-qol", patch_mods_page),
         ("multiplayer-no-park", patch_multiplayer_nopark),
+        ("wasm-surface-follow", patch_wasm_surface_follow),
         ("web-exit", patch_web_exit),
     ]
     for name, fn in patches:
