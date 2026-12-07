@@ -57,23 +57,35 @@ try {
     Write-Host "Staging dist/ ..."
     Copy-Item (Join-Path $dist "*") $tmp -Recurse
 
-    # Legacy pre-rename wasm-bindgen output (sunrise.js / sunrise_bg.wasm). dist/ no
-    # longer tracks it, but the published branch keeps it at the root so a client
-    # still holding an old cached index.html finds its module. A fresh clone has no
-    # local copy, so fetch it back from the branch being replaced.
-    $legacy = @("sunrise.js", "sunrise.d.ts", "sunrise_bg.wasm", "sunrise_bg.wasm.d.ts")
+    # Assets live only on this branch. dist/ no longer tracks the resource packs,
+    # and the legacy pre-rename wasm stays for clients with an old cached page.
+    # A fresh clone has neither, so restore them from the branch being replaced.
     $raw = ($Repo -replace "\.git$", "") -replace "^https://github\.com/", "https://raw.githubusercontent.com/"
-    foreach ($name in $legacy) {
-        $dst = Join-Path $tmp $name
+    $carried = @(
+        "sunrise.js", "sunrise.d.ts", "sunrise_bg.wasm", "sunrise_bg.wasm.d.ts",
+        "fs/boot.tar.gz", "fs/lang.tar.gz", "fs/resourcepacks.tar.gz",
+        "fs/worldgen.tar.gz", "fs/biome-parameters.tar.gz",
+        "fs/sounds.tar.part0", "fs/sounds.tar.part1", "fs/sounds.tar.part2",
+        "fs/sounds.tar.part3", "fs/sounds.tar.part4"
+    )
+    $restored = 0
+    foreach ($name in $carried) {
+        $dst = Join-Path $tmp ($name -replace '/', '\')
         if (Test-Path -LiteralPath $dst) { continue }
+        $dir = Split-Path -Parent $dst
+        if (-not (Test-Path -LiteralPath $dir)) {
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        }
         try {
-            Invoke-WebRequest -Uri "$raw/gh-pages/$name" -OutFile $dst -UseBasicParsing -TimeoutSec 600 |
+            Invoke-WebRequest -Uri "$raw/gh-pages/$name" -OutFile $dst -UseBasicParsing -TimeoutSec 900 |
                 Out-Null
-            Write-Host "  kept legacy $name (from gh-pages)"
+            Write-Host "  restored $name from gh-pages"
+            $restored++
         } catch {
-            Write-Host "  legacy $name not on gh-pages yet (skipped)"
+            Write-Host "  $name not on gh-pages yet (skipped)"
         }
     }
+    if ($restored -gt 0) { Write-Host ("  {0} file(s) restored from the branch" -f $restored) }
 
     Write-Host "Staging fs/res/ from $resRoot ..."
     $resDest = Join-Path $tmp "fs/res"

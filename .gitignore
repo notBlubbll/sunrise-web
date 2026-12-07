@@ -8,6 +8,12 @@ dist/sunrise.d.ts
 dist/sunrise_bg.wasm
 dist/sunrise_bg.wasm.d.ts
 
+# Resource packs (sounds, lang, resourcepacks, boot, worldgen) are distributed
+# only through the gh-pages branch. build.py regenerates them from the unpacked
+# resources; tools/publish_pages.ps1 restores them from the branch if missing.
+dist/fs/*.tar.gz
+dist/fs/*.part*
+
 updater/bin/
 updater/obj/
 .mind-automation-state.json
