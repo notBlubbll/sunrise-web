@@ -455,22 +455,23 @@ def patch_eagler_no_park(root: Path) -> str:
 
 
 def patch_profile_preview_retry(root: Path) -> str:
-    """The Edit Profile preview re-reads its skin while a read came up empty.
+    """Keep the Edit Profile preview's skin read working with packs applied.
 
-    The preview caches its first read per (skin, slim): on the web the first
-    draw can happen while the game is still loading (the sounds pack installs
-    in the background), the read fails, and the empty result is cached for
-    good - a dark panel until the skin choice changes. Retry while empty.
+    The preview caches its first read per (skin, slim), and reads again while
+    it is empty: a first draw before the resources settled would otherwise
+    keep the panel dark until the skin changes.
+
+    On the web the resources root is the pack overlay when packs apply, and a
+    pack that overrides no skin leaves nothing there, so the default skins
+    (and packs that do ship one) came up empty and the panel stayed dark.
+    Read the overlay first (so a pack's skin wins), then the vanilla install,
+    which holds every default skin.
     """
     path = root / "crates/horizon-client/src/title/profile_screen.rs"
     text = path.read_text(encoding="utf-8")
     if "Retry while empty" in text:
         return "already applied"
-    old = """    if preview.as_ref().is_none_or(|(k, _)| *k != key) {
-        let pixels = profile::skin_pixels(&dir(), &title.resources, &state.profile);
-        *preview = Some((key, pixels));
-    }"""
-    new = """    // Retry while empty: the first read can come before the resources are
+    old_applied = """    // Retry while empty: the first read can come before the resources are
     // in (the sounds pack installs in the background), and caching that
     // would leave the preview dark until the skin choice changes.
     if preview
@@ -480,6 +481,69 @@ def patch_profile_preview_retry(root: Path) -> str:
         let pixels = profile::skin_pixels(&dir(), &title.resources, &state.profile);
         *preview = Some((key, pixels));
     }"""
+    old = """    if preview.as_ref().is_none_or(|(k, _)| *k != key) {
+        let pixels = profile::skin_pixels(&dir(), &title.resources, &state.profile);
+        *preview = Some((key, pixels));
+    }"""
+    new = """    // Reads again while it is empty: a first draw before the resources settled
+    // would otherwise keep the panel dark until the skin changes. The
+    // resources root is the pack overlay when packs apply, and a pack that
+    // overrides no skin leaves nothing there, so fall back to the vanilla
+    // install, which holds every default skin.
+    if preview
+        .as_ref()
+        .is_none_or(|(k, pixels)| *k != key || pixels.is_none())
+    {
+        let vanilla =
+            std::path::Path::new(".local/horizon-client").join(horizon_core::VANILLA_VERSION);
+        let pixels = profile::skin_pixels(&dir(), &title.resources, &state.profile)
+            .or_else(|| profile::skin_pixels(&dir(), &vanilla, &state.profile));
+        *preview = Some((key, pixels));
+    }"""
+    if old_applied in text:
+        path.write_text(text.replace(old_applied, new, 1), encoding="utf-8")
+        return "upgraded"
+    if old not in text:
+        return "SKIPPED (upstream anchor changed)"
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    return "applied"
+
+
+def patch_profile_skin_fallback(root: Path) -> str:
+    """The Edit Profile preview reads the default skins from the vanilla resources.
+
+    With resource packs on, the resources root is the unpacked packs' cache,
+    which holds only the files the packs changed: reading the default skin
+    there finds nothing and the preview stays dark. Fall back to the vanilla
+    resources beside it (where boot.tar installed them) when this root lacks
+    the file, testing with fs_exists so no throw is possible.
+    """
+    path = root / "crates/horizon-client/src/profile.rs"
+    text = path.read_text(encoding="utf-8")
+    if "vanilla resources beside it" in text:
+        return "already applied"
+    old = (
+        "pub fn skin_pixels(dir: &Path, resources: &Path, profile: &Profile) -> Option<Vec<u8>> {\n"
+        "    let path = match profile.default_texture() {\n"
+        "        Some(texture) => resources.join(format!(\"assets/minecraft/textures/{texture}.png\")),\n"
+        "        None => dir.join(SKIN_FILE),\n"
+        "    };"
+    )
+    new = (
+        "pub fn skin_pixels(dir: &Path, resources: &Path, profile: &Profile) -> Option<Vec<u8>> {\n"
+        "    // The resource root can be the unpacked resource packs (their cache), which\n"
+        "    // holds only the files the packs changed: the default skins ship in the\n"
+        "    // vanilla resources beside it, so read from there when this root lacks them.\n"
+        "    let vanilla = Path::new(\".local/horizon-client\").join(horizon_core::VANILLA_VERSION);\n"
+        "    let path = match profile.default_texture() {\n"
+        "        Some(texture) => {\n"
+        "            let relative = format!(\"assets/minecraft/textures/{texture}.png\");\n"
+        "            let in_root = resources.join(&relative);\n"
+        "            if in_root.fs_exists() { in_root } else { vanilla.join(relative) }\n"
+        "        }\n"
+        "        None => dir.join(SKIN_FILE),\n"
+        "    };"
+    )
     if old not in text:
         return "SKIPPED (upstream anchor changed)"
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
@@ -495,6 +559,7 @@ def apply_all(root: Path) -> None:
         ("eagler-no-park", patch_eagler_no_park),
         ("wasm-surface-follow", patch_wasm_surface_follow),
         ("profile-preview-retry", patch_profile_preview_retry),
+        ("profile-skin-fallback", patch_profile_skin_fallback),
         ("web-exit", patch_web_exit),
     ]
     for name, fn in patches:
