@@ -26,14 +26,31 @@ function isolated(response) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+// The page and the game's worker threads ask for the same files together
+// (they share one wasm module): one network fetch serves them all.
+const fetching = new Map();
+function sharedFetch(request) {
+    const inFlight = fetching.get(request.url);
+    if (inFlight) return inFlight;
+    const promise = fetch(request).finally(() => fetching.delete(request.url));
+    fetching.set(request.url, promise);
+    return promise;
+}
+
 async function hashed(event, url) {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(event.request);
     if (hit) return hit;
-    const response = await fetch(event.request);
+    const shared = sharedFetch(event.request);
+    const response = (await shared).clone();
     if (response.ok) {
         event.waitUntil((async () => {
-            await cache.put(event.request, response.clone());
+            try {
+                await cache.put(event.request, (await shared).clone());
+            } catch (e) {
+                // A cache write that fails (a partial response, a quota) loses
+                // nothing but the next visit's cache hit.
+            }
             // Other versions of this file are stale now.
             for (const old of await cache.keys()) {
                 const at = new URL(old.url);

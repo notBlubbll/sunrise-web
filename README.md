@@ -1,8 +1,14 @@
 # Sunrise 26.3 in the browser
 
-**Play online:** <https://notblubbll.github.io/sunrise-web/> — a **pinned snapshot** of `dist/`, published deliberately with `pwsh tools/publish_pages.ps1` (pushes the built demo to the `gh-pages` branch, which GitHub Pages serves; no CI involved). Saves are per-origin, so browser profiles on Pages and on localhost are separate.
+A pinned snapshot of `dist/` can be published at any time with `pwsh tools/publish_pages.ps1` (pushes the built demo to the `gh-pages` branch, which GitHub Pages serves; no CI involved). Saves are per-origin, so browser profiles on Pages and on localhost are separate.
 
 **Play on this machine:** double-click **`Play Sunrise.cmd`**, or run `python serve.py --open`. Open **http://localhost:8263/** in Chrome or Edge with WebGPU. Keep the server window open while playing. On first launch, click **Continue** on the accessibility welcome screen, finish **Edit Profile**, then select **Singleplayer** or **Multiplayer**. Use the same browser and address to reopen your saves.
+
+## Download
+
+Get the Horizon launcher from [playhorizon.dev](https://playhorizon.dev) or the launcher releases (Linux x86-64, macOS on Apple Silicon, macOS on Intel from the next Nightly, Windows x64). It installs and updates the game, prepares its files from your copy of Minecraft, and updates itself.
+
+You need a Microsoft account that owns Java Edition (why) and a GPU with Vulkan or OpenGL 3.3 (Linux), Vulkan or DirectX 12 (Windows), or a Mac (Apple Silicon, or Intel from the next Nightly). An existing Minecraft install (official launcher, Prism, MultiMC...) is reused; without one, Play downloads 26.3 from Mojang for your account. Step by step: Install and first launch.
 
 This is a local, unofficial build of the Rust game. It combines the [Sunrise fork at `3c7d5e2`](https://github.com/sunrise-org/sunrise/tree/3c7d5e249ebfcbfbbafa5916c2637757dfb41728) with the [threaded Horizon web client at `01219c1`](https://github.com/nobuildersnotools/horizon-web/tree/01219c178ec148304d1fc78106400ad199330acc). This Sunrise revision predates its rename; `horizon-*` crate names in the source and Wasm glue are intentional. It is not the current desktop Sunrise release and does not include the desktop launcher, Microsoft sign-in, or native mod loading in the browser.
 

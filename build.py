@@ -53,8 +53,9 @@ def publish_page(pkg):
         shutil.copyfile(PAGE / name, DIST / name)
     files = ["main.js", "worker.js", "pkg/horizon-client.js", "pkg/horizon-client_bg.wasm",
              "fs/boot.tar.gz", "fs/manifest.txt"]
-    if (DIST / "fs/resourcepacks.tar.gz").is_file():
-        files.append("fs/resourcepacks.tar.gz")
+    for extra in ("fs/resourcepacks.tar.gz", "fs/lang.tar.gz"):
+        if (DIST / extra).is_file():
+            files.append(extra)
     # The sounds pack's parts, when this build has them.
     files += sorted(p.relative_to(DIST).as_posix() for p in (DIST / "fs").glob("sounds.tar.part*"))
     hashes = {name: digest(DIST / name) for name in files}

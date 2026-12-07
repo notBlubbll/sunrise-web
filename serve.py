@@ -36,7 +36,13 @@ class GameHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
-        self.send_header("Cache-Control", "no-cache")
+        # Versioned files (?v=, their content digests) never change, so they
+        # are cached for good like the online build serves them; anything else
+        # revalidates, so a new build.json is picked up at once.
+        if "v=" in self.path:
+            self.send_header("Cache-Control", "max-age=31536000, immutable")
+        else:
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def list_directory(self, path):

@@ -86,9 +86,12 @@ def bundle(resources, dest):
         item = (name.as_posix(), path)
         if head in PACKS:
             groups[head].append(item)
-        elif name.parts[:3] == ("assets", "minecraft", "sounds") or (
-            name.parts[:3] == ("assets", "minecraft", "lang") and name.name not in {"en_us.json", "deprecated.json"}
-        ) or head == "horizon-sprites.cache":
+        elif (name.parts[:3] == ("assets", "minecraft", "lang")
+              and name.name not in {"en_us.json", "deprecated.json"}):
+            # One locales pack: the game reads every locale at startup, and
+            # one request replaces ~140 per-file fetches.
+            groups["lang"].append(item)
+        elif name.parts[:3] == ("assets", "minecraft", "sounds") or head == "horizon-sprites.cache":
             lazy.append(item)
         else:
             boot.append(item)

@@ -8,22 +8,83 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body > canvas { display: block; width: 100vw !important; height: 100vh !important; outline: none; }
   #status {
-    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    color: #ddd; font: 16px/1.5 system-ui, sans-serif; text-align: center; padding: 16px;
-    pointer-events: none; white-space: pre-line;
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    max-width: min(92vw, 640px);
+    background: rgba(0, 0, 0, 0.62); color: #ddd;
+    font: 14px/1.45 system-ui, sans-serif; text-align: center; padding: 8px 14px;
+    border-radius: 8px; pointer-events: none; white-space: pre-line;
+    opacity: 1; transition: opacity 0.5s;
   }
-  #status:empty { display: none; }
+  /* Faded out, but still laid out, so a late progress line can bring it back. */
+  #status:empty { opacity: 0; }
+/* The boot loader: the game's dirt background and a progress bar, as in the game. */
+  #loader {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; z-index: 10;
+    background: #0c0c0c url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEV5VTq5hVyHh4eWbEpsbGx0WERZPSk6VlZqAAAAa0lEQVR42gXBwQnDQAxFwSd+0FnLgs8+5SyjsA2kgZQgY9j+S8gMM61oM9R6W85NeBDs4BPLSpbk9bBeary02zGC02JIMIpVFCm5kkbtDUPIYt5HnaQuffNxPCuAgfiVH1bk7T5EkTPPovwPGbIOYwnMHcMAAAAASUVORK5CYII=") repeat 0 0 / 48px 48px;
+    color: #fff; text-align: center; transition: opacity 0.5s; padding: 16px;
+  }
+  #loader .phase {
+    font: 700 15px/1.5 system-ui, sans-serif; letter-spacing: 0.04em;
+    text-shadow: 2px 2px 0 #3f3f3f;
+  }
+  /* The bar the game draws its loading progress with. */
+  #loader .bar {
+    width: min(420px, 84vw); height: 10px; padding: 2px;
+    background: #000; box-shadow: inset 0 0 0 1px #5a5a5a;
+  }
+  #loader .fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(#7ee07e, #43a743);
+    transition: width 0.25s ease-out;
+  }
+/* No size to measure (unpacking, compiling): a thin line that slides, subtle
+     against the game's own loader that comes next. */
+  #loader .fill.busy {
+    width: 100%; height: 2px; margin-top: 3px;
+    background: linear-gradient(90deg, transparent, rgba(126, 224, 126, 0.85), transparent);
+    background-repeat: no-repeat; background-size: 40% 100%;
+    animation: loader-slide 1.4s ease-in-out infinite;
+    transition: none;
+  }
+  @keyframes loader-slide {
+    from { background-position: -40% 0; }
+    to { background-position: 140% 0; }
+  }
+  #loader .hint {
+    font: 12px/1.4 system-ui, sans-serif; color: #c9c9c9;
+    text-shadow: 1px 1px 0 #3f3f3f; max-width: min(560px, 88vw);
+  }
+  #loader[hidden] { display: none; }
 </style>
 </head>
 <body>
-<div id="status" role="status">Starting Sunrise…</div>
+<div id="loader">
+  <div class="phase" id="loader-phase">Loading</div>
+  <div class="bar"><div class="fill" id="loader-fill"></div></div>
+  <div class="hint" id="loader-hint">Preparing Sunrise 26.3 for your browser&hellip;</div>
+</div>
+<div id="status" role="status" hidden></div>
 <script type="module">
+// The game logs its own milestones through the console; keep them where the
+// page can read them, so the boot loader can hand over exactly when the
+// game's own loading screen is on screen.
+window.__gameLogs = [];
+for (const method of ["log", "info", "warn", "error"]) {
+    const original = console[method].bind(console);
+    console[method] = (...args) => {
+        window.__gameLogs.push(args.map(String).join(" "));
+        if (window.__gameLogs.length > 200) window.__gameLogs.shift();
+        original(...args);
+    };
+}
 try {
     const response = await fetch("build.json", { cache: "no-store" });
     if (!response.ok) throw new Error(`build.json: HTTP ${response.status}`);
     const files = await response.json();
     await import(`./main.js?v=${files["main.js"]}`);
 } catch (error) {
+    document.getElementById("status").hidden = false;
     document.getElementById("status").textContent = `Could not load Sunrise: ${error.message}`;
 }
 </script>

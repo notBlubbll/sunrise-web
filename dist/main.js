@@ -6,16 +6,54 @@ import "./audio.js"; // before the game's glue, which keeps the AudioContext it 
 
 const ROOT = ".local/horizon-client/26.3";
 const status = document.getElementById("status");
+// The boot loader: a phase line and one progress bar over the downloads.
+const loader = document.getElementById("loader");
+const loaderPhase = document.getElementById("loader-phase");
+const loaderFill = document.getElementById("loader-fill");
+const loaderHint = document.getElementById("loader-hint");
+let loadDone = false;
+function showLoader(phase, indeterminate) {
+    if (loadDone) return;
+    loaderPhase.textContent = phase;
+    loaderFill.classList.toggle("busy", !!indeterminate);
+}
+function setProgress(fraction) {
+    if (loadDone) return;
+    loaderFill.classList.remove("busy");
+    loaderFill.style.width = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
+}
+function hideLoader() {
+    loadDone = true;
+    loader.hidden = true;
+}
+// A message that must be read (an error), on its own under the loader's place.
+function showStatus(text) {
+    status.hidden = false;
+    status.textContent = text;
+}
+
+// The game's compiled module, compiled once on the page and shared with its
+// worker threads: each one otherwise fetched and compiled its own 60 MB copy.
+let wasmModule = null;
+const wasmChannel = typeof BroadcastChannel === "function"
+    ? new BroadcastChannel("sunrise-wasm") : null;
+if (wasmChannel) {
+    // A worker thread asks for the module; it is compiled before any of them
+    // start, so the answer is always ready.
+    wasmChannel.onmessage = (event) => {
+        if (event.data && event.data.want && wasmModule) wasmChannel.postMessage({ wasm: wasmModule });
+    };
+}
 
 // Whether this browser can draw the game; says why not on the page.
 async function webgpu() {
     if (!navigator.gpu) {
-        status.textContent = "Sunrise needs WebGPU. Open this address in a WebGPU-capable browser such as Chrome or Edge.";
+        showStatus("Sunrise needs WebGPU. Open this address in a WebGPU-capable browser such as Chrome or Edge.");
         return false;
     }
     if (!(await navigator.gpu.requestAdapter().catch(() => null))) {
-        status.textContent = "Sunrise needs WebGPU, and this browser offers it but found no GPU to use " +
-            `(it may be switched off, or the graphics driver not supported).`;
+        showStatus("Sunrise needs WebGPU, and this browser offers it but found no GPU to use " +
+            `(it may be switched off, or the graphics driver not supported).`);
         return false;
     }
     return true;
@@ -72,16 +110,45 @@ async function versioned() {
         lang, soundsParts };
 }
 
+// The downloads in flight, so one progress bar tracks them all.
+const inFlight = new Map();
+function downloadProgress(label) {
+    if (loadDone) return;
+    for (const job of inFlight.values()) {
+        if (job.label === label && job.total > 0) {
+            loaderHint.textContent = `${Math.round(job.received / 1048576)} of ${Math.round(job.total / 1048576)} MB`;
+            return;
+        }
+    }
+    loaderHint.textContent = "";
+}
+
 async function download(url, label) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
     const total = Number(response.headers.get("Content-Length")) || 0;
     let received = 0;
+    const job = { label, received: 0, total };
+    inFlight.set(url, job);
+    let sum = 0, size = 0;
+    for (const other of inFlight.values()) { sum += other.received; size += other.total; }
+    showLoader(label);
+    if (size > 0) setProgress(sum / size); else setProgress(0.06);
     const counted = response.body.pipeThrough(new TransformStream({
         transform(chunk, controller) {
             received += chunk.length;
-            if (total) status.textContent = `${label} ${Math.round((received / total) * 100)}%`;
+            job.received = received;
+            sum = 0; size = 0;
+            for (const other of inFlight.values()) { sum += other.received; size += other.total; }
+            if (size > 0) { setProgress(sum / size); downloadProgress(label); }
             controller.enqueue(chunk);
+        },
+        flush() {
+            inFlight.delete(url);
+            sum = 0; size = 0;
+            for (const other of inFlight.values()) { sum += other.received; size += other.total; }
+            if (size > 0) setProgress(sum / size); else setProgress(1);
+            loaderHint.textContent = inFlight.size ? loaderHint.textContent : "";
         },
     }));
     return counted;
@@ -276,23 +343,11 @@ async function keepPack(root, parts, tars) {
 // The sounds pack: its parts download together, one line tracks their shared
 // progress, and what arrived is kept for later visits. Progress shows until
 // the game has booted (then its own loader takes over) or the pack is in.
-let booted = false;
 async function downloadPack(root, parts) {
-    let received = 0, total = 0;
     const buffers = await Promise.all(parts.map(async (url) => {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
-        total += Number(response.headers.get("Content-Length")) || 0;
-        const stream = response.body.pipeThrough(new TransformStream({
-            transform(chunk, controller) {
-                received += chunk.length;
-                if (total && !booted) status.textContent = `Sounds ${Math.round((received / total) * 100)}%`;
-                controller.enqueue(chunk);
-            },
-        }));
+        const stream = await download(url, "Sounds");
         return new Response(stream).arrayBuffer();
     }));
-    if (booted) status.textContent = "";
     const tars = buffers.map((buffer) => new Uint8Array(buffer));
     if (root) {
         keepPack(root, parts, tars).catch((e) =>
@@ -339,8 +394,8 @@ async function served() {
     // The game's threads share memory, which browsers allow only on a
     // cross-origin isolated page.
     if (!window.crossOriginIsolated) throw new Error("the page can't share memory with the game's threads");
-    const files = await versioned();
-    status.textContent = "Loading the game…";
+const files = await versioned();
+    showLoader("Loading the game");
     // The sounds pack kept in the browser's storage, when it matches this
     // build; otherwise it downloads in the background once the game's own
     // files are in.
@@ -367,11 +422,10 @@ async function served() {
             .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
     }
     const promises = [
-        import(files.glue).then(async module => {
-            await module.default({ module_or_path: files.wasm });
-            return module;
-        }),
-        download(files.boot, "Downloading resources").then(stream =>
+        import(files.glue),
+        download(files.wasm, "Downloading the game").then((stream) =>
+            new Response(stream).arrayBuffer()),
+        download(files.boot, "Downloading resources").then((stream) =>
             new Response(stream.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()),
         checkedFetch(files.manifest).then(response => response.text()),
         featuredServers(),
@@ -379,11 +433,19 @@ async function served() {
     // Resource packs are optional
     if (files.packs) {
         promises.push(
-            download(files.packs, "Downloading packs").then(stream =>
+            download(files.packs, "Downloading packs").then((stream) =>
                 new Response(stream.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())
         );
     }
-    const [glue, archive, manifest, featured, packArchive] = await Promise.all(promises);
+    const [glue, wasm, archive, manifest, featured, packArchive] = await Promise.all(promises);
+    // One compiled module for the page and every worker thread; announce it
+    // before the game starts spawning them.
+    showLoader("Compiling the game", true);
+    const tWasm = performance.now();
+    wasmModule = await WebAssembly.compile(wasm);
+    wasmChannel?.postMessage({ wasm: wasmModule });
+    console.log(`Horizon: wasm compiled once in ${Math.round(performance.now() - tWasm)} ms`);
+    await glue.default({ module_or_path: wasmModule });
     return { 
         glue, 
         tar: new Uint8Array(archive), 
@@ -391,7 +453,7 @@ async function served() {
         featured, 
         base: "fs/res/",
         packs: packArchive ? new Uint8Array(packArchive) : null,
-        root, soundsParts: files.soundsParts, sounds
+        root, soundsParts: files.soundsParts, sounds, lang
     };
 }
 
@@ -425,7 +487,7 @@ async function featuredServers() {
 async function main() {
     if (!(await webgpu())) return;
     const { glue, tar, manifest, base, featured, packs, root, soundsParts, sounds, lang } = await served();
-    status.textContent = "Installing resources…";
+    showLoader("Installing resources", true);
     const t0 = performance.now();
     const installed = glue.horizon_install_tar(ROOT, tar);
     glue.horizon_install_manifest(ROOT, base, manifest);
@@ -437,6 +499,7 @@ async function main() {
     // The locales pack: one tar installs every locale, so the game's reads
     // never fetch them per file.
     if (lang) {
+        showLoader("Installing locales", true);
         const langFiles = glue.horizon_install_tar(ROOT, lang);
         console.log(`Horizon: ${langFiles} locale files installed from the pack`);
     }
@@ -449,6 +512,7 @@ async function main() {
     const packTars = sounds ? Promise.resolve(sounds)
         : (soundsParts.length ? downloadPack(root, soundsParts) : null);
     if (packTars) {
+        if (sounds) showLoader("Installing sounds", true);
         packTars.then((tars) => {
             const t2 = performance.now();
             let soundFiles = 0;
@@ -470,10 +534,9 @@ async function main() {
 
     const config = new TextEncoder().encode(JSON.stringify(featured));
     glue.horizon_install_saved_file("/tmp/sunrise-featured.json", config, Date.now());
-    status.textContent = "Loading resources…";
-    // Let the status paint before the game blocks the page while it loads.
-    // It stays as a pill under the game's own loader (no overlap) and fades
-    // once the game presents its first frame.
+    showLoader("Loading resources");
+    setProgress(1);
+    // Let the loader paint before the game blocks the page while it loads.
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
     // The game's command-line arguments, from the address: ?args=--world%20T
     const args = (new URLSearchParams(location.search).get("args") ?? "").split(" ").filter(Boolean);
@@ -483,22 +546,41 @@ async function main() {
         // winit leaves Rust's stack by throwing once its event loop is set up.
         if (!String(e).includes("Using exceptions for control flow")) throw e;
     }
-    // The game draws its own loader from here; retire the pill when its first
-    // frame is presented (a later progress line brings it back).
+    // Keep the loader up while the game loads behind a black canvas, tracking
+    // the game's own logged phases, and hand over when the engine reports it
+    // drew its title screen. A hidden tab boots a 1x1 canvas, so it waits for
+    // the player to bring the tab forward; no deadline, since a black canvas
+    // means the game is still loading.
+    const milestone = (pattern) => (window.__gameLogs || [])
+        .some((line) => pattern.test(line));
+    const ready = () => milestone(/first frame after/i);
+    const phase = () => {
+        if (ready() && !document.hidden) return null;
+        if (ready()) return "Ready — click this tab to play";
+        if (milestone(/world renderer ready|audio output/i)) return "Launching the game";
+        if (milestone(/resources loaded/i)) return "Preparing the game";
+        if (milestone(/core-ready/i)) return "Loading assets";
+        if (milestone(/loading screen shown/i)) return "Starting the game";
+        return "Loading the game";
+    };
+    const handOver = () => {
+        if (ready() && !document.hidden) hideLoader();
+    };
+    document.addEventListener("visibilitychange", handOver);
     await new Promise((resolve) => {
         const tick = () => {
-            if (document.querySelector("canvas")) {
-                requestAnimationFrame(() => requestAnimationFrame(() => {
-                    booted = true;
-                    resolve();
-                }));
-            } else {
-                requestAnimationFrame(tick);
+            const current = phase();
+            if (current) {
+                showLoader(current, true);
+                loaderHint.textContent = "";
+                setTimeout(tick, 400);
+                return;
             }
+            handOver();
+            resolve();
         };
         tick();
     });
-    status.textContent = "";
 }
 
 main().catch((e) => {
@@ -508,5 +590,6 @@ main().catch((e) => {
     const isolation = window.crossOriginIsolated ? "" :
         "\n\nThe page isn't cross-origin isolated: its server must send " +
         "Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp.";
-    status.textContent = `Sunrise could not start:\n${e}${isolation}`;
+    hideLoader();
+    showStatus(`Sunrise could not start:\n${e}${isolation}`);
 });
