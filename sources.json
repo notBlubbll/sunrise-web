@@ -4,8 +4,33 @@
     "description": "The only source of browser/WASM support (horizon-os, main.js, worker.js, sw.js, build.sh). Sunrise itself (sunrise-org/sunrise) has no web/ folder; this is a third-party fork, not an official Sunrise artifact.",
     "repo": "nobuildersnotools/horizon-web",
     "branch": "web",
-    "pinned_commit": "01219c178ec148304d1fc78106400ad199330acc",
-    "pinned_date": "2026-11-04"
+    "pinned_commit": "cf7085fe1a5718ea7c00a04711cd08583f2e9407",
+    "pinned_date": "2026-12-06",
+    "delta": {
+      "description": "The web branch's own commits carried into this tarball on top of the previous pin (01219c1), cherry-picked onto the pinned tree in order; every one applied cleanly except the two below.",
+      "previous_pin": "01219c178ec148304d1fc78106400ad199330acc",
+      "applied": [
+        "50feeb5583 Native mods: native_no_render, what the world leaves undrawn for frames",
+        "39e1df1172 Native mods: an Eaglercraft server's pause menu, and the pause menu's server button",
+        "b9e3e5a59b web: F then a digit is a function key only on ChromeOS",
+        "bca262df3a Native mods: client prediction hooks for crystals and anchors",
+        "27b0bc7535 Settings screens: a client's skin and palette can restyle them",
+        "5001c1612 sky_layers: Turn custom sky cubes upright as OptiFine does",
+        "bb38e1fed5 web: keep HTTP clients and desktop-only tools out of the browser build",
+        "b43c6102b4 remote: restart the chat index after a reconfiguration",
+        "c75356efba web: a deploy can't mix builds, and a static host's page always gets isolated",
+        "ecf1cb53fd web: teleports, logins and disconnects no longer freeze the page",
+        "9e2f912cc1 web: the remaining page-thread traps, std calls and shader directives",
+        "fdc68bfe08 web: solid terrain keeps vertex buffers in the browser",
+        "83eb337610 web: a thread-caching heap, direct terrain draws and an earlier resource download",
+        "c27fd7586b web: zipped files read in the browser again",
+        "cf7085fe1a title: Edit Profile in the game's language"
+      ],
+      "skipped": [
+        "27b0bc7535's settings restyle and the native-mods hooks are NOT wanted here (no new content mods), and both conflict in ways that only make sense upstream. A repeat of this update should skip them again."
+      ],
+      "resolution_rule": "For a conflicted file, keep OUR version and apply the commit's mechanical diff to it, not their whole file: their files reference APIs from tens of thousands of upstream commits this pin predates."
+    }
   },
   "sunrise": {
     "description": "Gameplay source merged on top of web_port's engine layout (3-way merge against their shared ancestor; see tools/pack_engine.py's history for the resolved conflicts).",
@@ -14,7 +39,7 @@
     "pinned_commit": "3c7d5e249ebfcbfbbafa5916c2637757dfb41728",
     "pinned_date": "2026-11-02",
     "pinned_relative_to_main_commits_behind": 48807,
-    "note": "Predates the Horizon\u2192Sunrise rebrand (~2026-11-15/16), the licence change to PolyForm Shield, and the native mod API's later changes. Crate names (horizon-*) and some comments still say Horizon; see README.md."
+    "note": "Predates the Horizon→Sunrise rebrand (~2026-11-15/16), the licence change to PolyForm Shield, and the native mod API's later changes. Crate names (horizon-*) and some comments still say Horizon; see README.md."
   },
   "merge_base": {
     "description": "web_port and sunrise's common ancestor at the time they were merged, used for the 3-way diff.",

@@ -33,6 +33,13 @@ try
             return 0;
         }
 
+        case "rebrand":
+        {
+            var source = OptionValue(args, "--source")
+                ?? throw new ArgumentException("rebrand needs --source \"path/to/a/horizon-named/worktree\"");
+            return RebrandTree.Run(source, OptionValue(args, "--commit"));
+        }
+
         case "bake":
         {
             var resources = OptionValue(args, "--resources")
