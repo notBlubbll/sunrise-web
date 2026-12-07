@@ -30,6 +30,11 @@ export function horizon_install_tar(root: string, tar: Uint8Array): number;
 export function horizon_start(args: string[]): void;
 
 /**
+ * The game's last [`set_status`], from the page's console or a script.
+ */
+export function horizon_status(): string;
+
+/**
  * The player's files changed since the last call, for the page to save:
  * `[path, "file", bytes]`, `[path, "dir" | "cleardir"]` (emptied first) or
  * `[path, "gone"]`, parents before children.
@@ -50,6 +55,7 @@ export interface InitOutput {
     readonly horizon_install_saved_file: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly horizon_install_tar: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly horizon_start: (a: number, b: number) => void;
+    readonly horizon_status: () => [number, number];
     readonly horizon_take_changes: () => any;
     readonly horizon_worker_entry: (a: number) => void;
     readonly ring_core_0_17_14__bn_mul_mont: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -59,20 +65,20 @@ export interface InitOutput {
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___js_sys_d46f540d61288e47___Function_fn_wasm_bindgen_5d0ca9421daffcbd___JsValue_____wasm_bindgen_5d0ca9421daffcbd___sys__Undefined___js_sys_d46f540d61288e47___Function_fn_wasm_bindgen_5d0ca9421daffcbd___JsValue_____wasm_bindgen_5d0ca9421daffcbd___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue__core_557da21147612f1e___result__Result_____wasm_bindgen_5d0ca9421daffcbd___JsError___true_: (a: number, b: number, c: any) => [number, number];
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___sys__JsNullable_wgpu_3560aac1e1e0dec6___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_557da21147612f1e___result__Result_____wasm_bindgen_5d0ca9421daffcbd___JsError___true_: (a: number, b: number, c: any) => [number, number];
-    readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___sys__JsNullable_wgpu_3560aac1e1e0dec6___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_557da21147612f1e___result__Result_____wasm_bindgen_5d0ca9421daffcbd___JsError___true__22: (a: number, b: number, c: any) => [number, number];
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___sys__JsNullable_wgpu_3560aac1e1e0dec6___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_557da21147612f1e___result__Result_____wasm_bindgen_5d0ca9421daffcbd___JsError___true__23: (a: number, b: number, c: any) => [number, number];
+    readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___sys__JsNullable_wgpu_3560aac1e1e0dec6___backend__webgpu__webgpu_sys__gen_GpuError__GpuError___core_557da21147612f1e___result__Result_____wasm_bindgen_5d0ca9421daffcbd___JsError___true__24: (a: number, b: number, c: any) => [number, number];
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___u32__wasm_bindgen_5d0ca9421daffcbd___JsValue__true_: (a: number, b: number, c: number) => any;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___js_sys_d46f540d61288e47___futures__task__wait_async_polyfill__MessageEvent______true_: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true_: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__17: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__18: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1_: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1__13: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1__14: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1__15: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1__18: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1__16: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1__19: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1__20: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1__21: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke___wasm_bindgen_5d0ca9421daffcbd___JsValue______true__1__22: (a: number, b: number, c: any) => void;
     readonly wasm_bindgen_5d0ca9421daffcbd___convert__closures_____invoke_______true_: (a: number, b: number) => void;
     readonly memory: WebAssembly.Memory;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
@@ -82,6 +88,7 @@ export interface InitOutput {
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __wbindgen_destroy_closure: (a: number, b: number) => void;
     readonly __externref_table_dealloc: (a: number) => void;
+    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_thread_destroy: (a?: number, b?: number, c?: number) => void;
     readonly __wbindgen_start: (a: number) => void;
 }
