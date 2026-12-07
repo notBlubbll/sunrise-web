@@ -12,7 +12,8 @@
 
 param(
     [string]$Message = "Publish demo build",
-    [string]$Repo = "https://github.com/notBlubbll/sunrise-web.git"
+    [string]$Repo = "https://github.com/notBlubbll/sunrise-web.git",
+    [switch]$DryRun
 )
 
 $ErrorActionPreference = "Stop"
@@ -56,6 +57,24 @@ try {
     Write-Host "Staging dist/ ..."
     Copy-Item (Join-Path $dist "*") $tmp -Recurse
 
+    # Legacy pre-rename wasm-bindgen output (sunrise.js / sunrise_bg.wasm). dist/ no
+    # longer tracks it, but the published branch keeps it at the root so a client
+    # still holding an old cached index.html finds its module. A fresh clone has no
+    # local copy, so fetch it back from the branch being replaced.
+    $legacy = @("sunrise.js", "sunrise.d.ts", "sunrise_bg.wasm", "sunrise_bg.wasm.d.ts")
+    $raw = ($Repo -replace "\.git$", "") -replace "^https://github\.com/", "https://raw.githubusercontent.com/"
+    foreach ($name in $legacy) {
+        $dst = Join-Path $tmp $name
+        if (Test-Path -LiteralPath $dst) { continue }
+        try {
+            Invoke-WebRequest -Uri "$raw/gh-pages/$name" -OutFile $dst -UseBasicParsing -TimeoutSec 600 |
+                Out-Null
+            Write-Host "  kept legacy $name (from gh-pages)"
+        } catch {
+            Write-Host "  legacy $name not on gh-pages yet (skipped)"
+        }
+    }
+
     Write-Host "Staging fs/res/ from $resRoot ..."
     $resDest = Join-Path $tmp "fs/res"
     New-Item -ItemType Directory -Path $resDest -Force | Out-Null
@@ -77,9 +96,15 @@ try {
     if ($copied -eq 0) { throw "No fs/res files staged - refusing to publish a broken demo." }
 
     git -C $tmp add -A
+    $total = [math]::Round(((Get-ChildItem $tmp -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
+    if ($DryRun) {
+        Write-Host ("Dry run: {0:N1} MB staged (limit 1024 MB), nothing pushed." -f $total)
+        if ($total -gt 1000) { Write-Warning ("Site is {0:N1} MB of the 1024 MB GitHub Pages limit." -f $total) }
+        return
+    }
+    if ($total -gt 1000) { Write-Warning ("Site is {0:N1} MB of the 1024 MB GitHub Pages limit." -f $total) }
     git -C $tmp commit -m $Message | Out-Null
     git -C $tmp remote add origin $Repo
-    $total = [math]::Round(((Get-ChildItem $tmp -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
     Write-Host "Pushing gh-pages (~$total MB total)..."
     git -C $tmp push --force origin gh-pages
     Write-Host "Live at https://notblubbll.github.io/sunrise-web/ (first visit may take a minute)"

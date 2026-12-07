@@ -1,6 +1,13 @@
 .build/
 __pycache__/
 
+# Legacy pre-rename wasm-bindgen output. Not tracked here any more, but the
+# gh-pages branch keeps it at its root for clients holding an old cached page.
+dist/sunrise.js
+dist/sunrise.d.ts
+dist/sunrise_bg.wasm
+dist/sunrise_bg.wasm.d.ts
+
 updater/bin/
 updater/obj/
 .mind-automation-state.json
