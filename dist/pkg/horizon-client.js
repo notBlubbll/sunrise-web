@@ -1,4 +1,3 @@
-/* @ts-self-types="./horizon-client.d.ts" */
 import { horizon_http_get } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline0.js?v=f285539eec1223a0';
 import { horizon_alert, horizon_console, horizon_pick_file, horizon_pointer_lock, horizon_set_quit_shortcuts } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline1.js?v=41e71f4e528622be';
 import { horizon_spawn_worker } from './snippets/horizon-os-37ecb54e3a5aa2ab/inline2.js?v=fa820f866dcd4f8d';
