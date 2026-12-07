@@ -2,7 +2,7 @@
   "main.js": "dcb647e2b89161a3",
   "worker.js": "60e2a1a6c80086e7",
   "pkg/horizon-client.js": "5b86e85983fc0f8b",
-  "pkg/horizon-client_bg.wasm": "4a5372d6379dde70",
+  "pkg/horizon-client_bg.wasm": "f2487d4c79a2c202",
   "fs/boot.tar.gz": "fee1731f70373656",
   "fs/manifest.txt": "45616fe9ccfa504f",
   "fs/resourcepacks.tar.gz": "667b6baaaa954aad",
