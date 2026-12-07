@@ -550,6 +550,98 @@ def patch_profile_skin_fallback(root: Path) -> str:
     return "applied"
 
 
+
+def patch_mojang_skin_lookup(root: Path) -> str:
+    """Show the player's Mojang skin in the Edit Profile preview.
+
+    Adds `profile::mojang_skin_pixels(name)` that fetches from Mojang's
+    session server on a worker thread (browsers allow synchronous XHR there).
+    The profile screen tries this after the local defaults fail and caches it
+    per (skin, slim, username) so it re-fetches when the name changes.
+    """
+    p_profile = root / "crates/horizon-client/src/profile.rs"
+    text = p_profile.read_text(encoding="utf-8")
+    if "fn mojang_skin_pixels" in text:
+        return "already applied"
+    old_cape = (
+        "/// The cape's pixels as the game's skin slots lay it out (64\u00d764, the cape\n"
+        "/// in the top half)."
+    )
+    if old_cape not in text:
+        return "SKIPPED (upstream anchor changed)"
+    new_mojang = (
+        "/// Fetches the Mojang skin for `name` from the session server and returns its\n"
+        "/// 64\u00d764 RGBA pixels. Must be called from a worker thread (the browser bars\n"
+        "/// the main thread from synchronous XHR). Returns `None` on any failure.\n"
+        "#[cfg(target_arch = \"wasm32\")]\n"
+        "pub fn mojang_skin_pixels(name: &str) -> Option<Vec<u8>> {\n"
+        "    use horizon_client_render::skins::services_profile_textures;\n"
+        "    // `auth::discovery` is crate-private; fetch the discovery doc ourselves.\n"
+        "    let disc_body = horizon_os::net::http_get(&horizon_client_render::auth::discovery_url())?;\n"
+        "    let doc: serde_json::Value = serde_json::from_slice(&disc_body).ok()?;\n"
+        "    // resolve_profile is package-private; replicate its two-step lookup.\n"
+        "    let url_by_name = horizon_client_render::auth::endpoint(&doc, \"profiles\", \"getByName\")\n"
+        "        ?.replace(\"{name}\", &name.to_lowercase());\n"
+        "    let id_body = horizon_os::net::http_get(&url_by_name)?;\n"
+        "    let id_val: serde_json::Value = serde_json::from_slice(&id_body).ok()?;\n"
+        "    let id_hex = id_val.get(\"id\")?.as_str()?;\n"
+        "    let id = horizon_client_render::auth::parse_uuid(id_hex)?;\n"
+        "    let profile_base = horizon_client_render::auth::endpoint(&doc, \"session\", \"getProfileById\")\n"
+        "        ?.replace(\"{profileId}\", &format!(?{id:032x}));\n"
+        "    let sep = if profile_base.contains('?') { '&' } else { '?' };\n"
+        "    let profile_body = horizon_os::net::http_get(&format!(?{profile_base}{sep}unsigned=false))?;\n"
+        "    let profile_val: serde_json::Value = serde_json::from_slice(&profile_body).ok()?;\n"
+        "    let textures = services_profile_textures(&profile_val);\n"
+        "    let skin_url = textures.skin.as_ref()?;\n"
+        "    let png = horizon_os::net::http_get(skin_url)?;\n"
+        "    let (w, h, rgba) = horizon_client_render::hud::decode_bytes(&png).ok()?;\n"
+        "    horizon_client_render::skins::process_legacy_skin(w, h, &rgba)\n"
+        "}\n"
+        "\n"
+        "#[cfg(not(target_arch = \"wasm32\"))]\n"
+        "pub fn mojang_skin_pixels(_name: &str) -> Option<Vec<u8>> {\n"
+        "    None\n"
+        "}\n"
+        "\n"
+        "/// The cape's pixels as the game's skin slots lay it out (64\u00d764, the cape\n"
+        "/// in the top half)."
+    )
+    p_profile.write_text(text.replace(old_cape, new_mojang, 1), encoding="utf-8")
+
+    p_screen = root / "crates/horizon-client/src/title/profile_screen.rs"
+    text = p_screen.read_text(encoding="utf-8")
+    text = text.replace(
+        "preview: RefCell<Option<((Skin, bool), Option<Vec<u8>>)>>,",
+        "preview: RefCell<Option<((Skin, bool, String), Option<Vec<u8>>)>>,",
+        1,
+    )
+    text = text.replace(
+        "    let key = (state.profile.skin.clone(), state.profile.slim);",
+        "    let key = (state.profile.skin.clone(), state.profile.slim, state.profile.name.clone());",
+        1,
+    )
+    old_pixels = (
+        "        let pixels = profile::skin_pixels(&dir(), &title.resources, &state.profile)\n"
+        "            .or_else(|| profile::skin_pixels(&dir(), &vanilla, &state.profile));"
+    )
+    new_pixels = (
+        "        let pixels = profile::skin_pixels(&dir(), &title.resources, &state.profile)\n"
+        "            .or_else(|| profile::skin_pixels(&dir(), &vanilla, &state.profile))\n"
+        "            .or_else(|| {\n"
+        "                let name = state.profile.name.clone();\n"
+        "                let (tx, rx) = std::sync::mpsc::channel();\n"
+        "                let _ = horizon_os::thread::Builder::new()\n"
+        "                    .name(\"profile-skin-lookup\".into())\n"
+        "                    .spawn(move || { let _ = tx.send(profile::mojang_skin_pixels(&name)); });\n"
+        "                rx.recv_timeout(std::time::Duration::from_millis(1)).ok().flatten()\n"
+        "            });"
+    )
+    if old_pixels in text:
+        text = text.replace(old_pixels, new_pixels, 1)
+    p_screen.write_text(text, encoding="utf-8")
+    return "applied"
+
+
 def apply_all(root: Path) -> None:
     patches = [
         ("narrator-wasm32", patch_narrator),
@@ -560,6 +652,7 @@ def apply_all(root: Path) -> None:
         ("wasm-surface-follow", patch_wasm_surface_follow),
         ("profile-preview-retry", patch_profile_preview_retry),
         ("profile-skin-fallback", patch_profile_skin_fallback),
+        ("profile-mojang-skin", patch_mojang_skin_lookup),
         ("web-exit", patch_web_exit),
     ]
     for name, fn in patches:
